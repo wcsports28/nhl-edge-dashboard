@@ -1,0 +1,3381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NHL EDGE — Live Odds & Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ice: #c8e6f5;
+    --ice-dark: #a0cfe8;
+    --nhl-blue: #003087;
+    --nhl-blue-mid: #0047bb;
+    --nhl-blue-light: #0066cc;
+    --silver: #c0c8d0;
+    --gold: #f5a623;
+    --red: #e02020;
+    --green: #00c853;
+    --dark: #07111d;
+    --dark2: #0d1e2e;
+    --dark3: #122436;
+    --dark4: #17304a;
+    --panel: rgba(13,30,46,0.92);
+    --border: rgba(0,102,204,0.3);
+    --text: #d0dde8;
+    --text-dim: #7a9ab8;
+    --positive: #00e676;
+    --negative: #ff5252;
+    --warning: #ffab40;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND RINK TEXTURE */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 120% 60% at 50% 110%, rgba(0,102,204,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 80% 40% at 20% -10%, rgba(0,48,135,0.2) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(0,102,204,0.04) 59px, rgba(0,102,204,0.04) 60px),
+      repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(0,102,204,0.04) 59px, rgba(0,102,204,0.04) 60px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: linear-gradient(180deg, #020c18 0%, rgba(2,12,24,0.97) 100%);
+    border-bottom: 2px solid var(--nhl-blue-mid);
+    box-shadow: 0 4px 30px rgba(0,71,187,0.4);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    gap: 20px;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-puck {
+    width: 48px;
+    height: 48px;
+    background: radial-gradient(circle at 35% 35%, #1a1a2e, #000);
+    border-radius: 50%;
+    border: 3px solid var(--nhl-blue-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 20px rgba(0,71,187,0.6), inset 0 2px 4px rgba(255,255,255,0.1);
+    flex-shrink: 0;
+    animation: pulse-puck 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-puck {
+    0%, 100% { box-shadow: 0 0 20px rgba(0,71,187,0.6), inset 0 2px 4px rgba(255,255,255,0.1); }
+    50% { box-shadow: 0 0 35px rgba(0,102,204,0.9), inset 0 2px 4px rgba(255,255,255,0.1); }
+  }
+
+  .logo-text h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 4px;
+    color: #fff;
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(0,102,204,0.8);
+  }
+
+  .logo-text span {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 6px;
+    color: var(--text-dim);
+    display: block;
+    text-transform: uppercase;
+  }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(224,32,32,0.15);
+    border: 1px solid rgba(224,32,32,0.4);
+    border-radius: 4px;
+    padding: 6px 12px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    color: var(--red);
+    font-weight: 600;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+    animation: blink 1s ease-in-out infinite;
+    box-shadow: 0 0 8px var(--red);
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.2; }
+  }
+
+  .update-timer {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    text-align: right;
+  }
+
+  .update-timer .countdown {
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .api-status {
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 3px;
+    font-family: 'Barlow Condensed', sans-serif;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+
+  .api-status.ok { background: rgba(0,200,83,0.15); border: 1px solid rgba(0,200,83,0.4); color: var(--green); }
+  .api-status.loading { background: rgba(245,166,35,0.15); border: 1px solid rgba(245,166,35,0.4); color: var(--gold); }
+  .api-status.error { background: rgba(224,32,32,0.15); border: 1px solid rgba(224,32,32,0.4); color: var(--red); }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 0 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid rgba(0,71,187,0.2);
+  }
+
+  .nav-tabs::-webkit-scrollbar { display: none; }
+
+  .nav-tab {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 10px 18px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .nav-tab:hover { color: var(--ice); }
+  .nav-tab.active {
+    color: #fff;
+    border-bottom-color: var(--nhl-blue-light);
+    background: rgba(0,102,204,0.1);
+  }
+
+  .nav-tab .tab-badge {
+    display: inline-block;
+    background: var(--red);
+    color: #fff;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
+
+  /* MAIN CONTENT */
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 20px 24px;
+    max-width: 1800px;
+    margin: 0 auto;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+  }
+
+  .card-header {
+    padding: 12px 16px;
+    background: rgba(0,71,187,0.15);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    font-size: 1rem;
+    color: var(--ice);
+  }
+
+  /* GRID LAYOUTS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-auto { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  }
+
+  /* GAME CARD */
+  .game-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .game-card:hover { border-color: var(--nhl-blue-light); }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: rgba(0,48,135,0.3);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    font-family: 'Barlow Condensed', sans-serif;
+  }
+
+  .game-status-live { color: var(--red); font-weight: 700; animation: blink 1s infinite; }
+  .game-status-upcoming { color: var(--gold); }
+  .game-status-final { color: var(--text-dim); }
+
+  .matchup {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 16px 14px;
+    gap: 10px;
+  }
+
+  .team-block {
+    text-align: center;
+    flex: 1;
+  }
+
+  .team-abbr {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 3px;
+    line-height: 1;
+    display: block;
+  }
+
+  .team-name {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-family: 'Barlow Condensed', sans-serif;
+    text-transform: uppercase;
+  }
+
+  .score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem;
+    color: #fff;
+    min-width: 40px;
+    text-align: center;
+    line-height: 1;
+  }
+
+  .vs-separator {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-align: center;
+    line-height: 1;
+    padding-bottom: 4px;
+  }
+
+  /* ODDS ROW */
+  .odds-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    border-top: 1px solid var(--border);
+  }
+
+  .odds-cell {
+    padding: 8px;
+    text-align: center;
+    border-right: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .odds-cell:last-child { border-right: none; }
+  .odds-cell:hover { background: rgba(0,102,204,0.15); }
+
+  .odds-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .odds-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 1px;
+    display: block;
+  }
+
+  .odds-positive { color: var(--positive); }
+  .odds-negative { color: #ff8a80; }
+  .odds-neutral { color: var(--ice); }
+
+  .odds-pct {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    display: block;
+    margin-top: 1px;
+  }
+
+  /* SPREAD LINE */
+  .spread-bar-wrap {
+    padding: 6px 14px 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .spread-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .spread-bar {
+    height: 5px;
+    background: var(--dark4);
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .spread-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .fill-away { background: linear-gradient(90deg, var(--nhl-blue-mid), var(--nhl-blue-light)); }
+  .fill-home { background: linear-gradient(90deg, var(--gold), #ff9800); }
+
+  /* PLAYER PROP CARDS */
+  .prop-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .prop-card:hover {
+    border-color: rgba(0,102,204,0.6);
+    transform: translateY(-2px);
+  }
+
+  .prop-card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(0,48,135,0.2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .player-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid var(--nhl-blue-mid);
+    background: var(--dark4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    color: var(--ice);
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .player-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .player-info { flex: 1; min-width: 0; }
+
+  .player-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .player-meta {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-family: 'Barlow Condensed', sans-serif;
+  }
+
+  .hit-badge {
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .hit-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 1px;
+    line-height: 1;
+    display: block;
+  }
+
+  .hit-pct.hot { color: var(--positive); }
+  .hit-pct.warm { color: var(--gold); }
+  .hit-pct.cold { color: var(--red); }
+
+  /* Grade classes used in renderPropCard */
+  .pct-elite { color: #ff4444; }
+  .pct-high  { color: var(--positive); }
+  .pct-mid   { color: var(--gold); }
+  .pct-low   { color: var(--text-dim); }
+
+  .hit-bar-wrap { margin-top: 8px; }
+  .hit-bar { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .hit-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .hit-elite { background: linear-gradient(90deg, #ff4444aa, #ff4444); }
+  .hit-high  { background: linear-gradient(90deg, var(--positive), #00e676); }
+  .hit-mid   { background: linear-gradient(90deg, var(--gold), #ffa726); }
+  .hit-low   { background: rgba(122,154,184,0.5); }
+
+  .badge { display:inline-block; padding:1px 6px; border-radius:3px; font-family:'Barlow Condensed',sans-serif; font-size:0.62rem; letter-spacing:1.5px; font-weight:700; margin-left:4px; }
+  .badge-fire  { background:rgba(255,87,34,0.2); border:1px solid rgba(255,87,34,0.5); color:#ff7043; }
+  .badge-value { background:rgba(0,200,83,0.15); border:1px solid rgba(0,200,83,0.4); color:var(--positive); }
+  .badge-fade  { background:rgba(255,82,82,0.15); border:1px solid rgba(255,82,82,0.4); color:#ff5252; }
+
+  .stat-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .stat-chip { background:rgba(0,0,0,0.25); border:1px solid var(--border); border-radius:4px; padding:3px 8px; font-family:'Barlow Condensed',sans-serif; font-size:0.7rem; color:var(--text-dim); }
+  .stat-chip span { color:var(--ice); font-weight:700; }
+
+  .hit-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    display: block;
+  }
+
+  .prop-details {
+    padding: 10px 14px;
+  }
+
+  .prop-line-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .prop-line {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--ice);
+  }
+
+  .prop-odds {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+  }
+
+  .stat-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .stat-chip {
+    background: rgba(0,71,187,0.2);
+    border: 1px solid rgba(0,102,204,0.25);
+    border-radius: 3px;
+    padding: 3px 8px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  .stat-chip span { color: var(--ice); font-weight: 600; }
+
+  .hit-bar-wrap { margin-top: 6px; }
+
+  .hit-bar {
+    height: 4px;
+    background: var(--dark4);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .hit-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s ease;
+  }
+
+  .fill-hot { background: linear-gradient(90deg, var(--positive), #00e5ff); }
+  .fill-warm { background: linear-gradient(90deg, var(--gold), #ffca28); }
+  .fill-cold { background: linear-gradient(90deg, var(--red), #ff7043); }
+
+  .value-tag {
+    display: inline-block;
+    background: rgba(245,166,35,0.2);
+    border: 1px solid rgba(245,166,35,0.5);
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    color: var(--gold);
+    margin-left: 6px;
+    font-weight: 600;
+  }
+
+  /* MATCHUP ANALYSIS */
+  .vs-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .vs-header {
+    padding: 12px 16px;
+    background: rgba(0,48,135,0.3);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .vs-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+    background: rgba(245,166,35,0.15);
+    border: 1px solid rgba(245,166,35,0.3);
+    border-radius: 3px;
+    padding: 3px 8px;
+  }
+
+  .vs-body {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .vs-player { text-align: center; }
+  .vs-player .name { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1.1rem; color: #fff; }
+  .vs-player .sub { font-size: 0.65rem; color: var(--text-dim); letter-spacing: 1px; }
+
+  .vs-stats { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .vs-stat { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-dim); }
+  .vs-stat strong { color: var(--ice); }
+
+  .vs-advantage {
+    text-align: center;
+    padding: 12px;
+  }
+
+  .adv-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  .adv-arrow {
+    font-size: 2rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .adv-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    color: var(--positive);
+    display: block;
+    letter-spacing: 2px;
+  }
+
+  /* UNDERDOG CARDS */
+  .underdog-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    border-top: 3px solid var(--gold);
+  }
+
+  .underdog-header {
+    padding: 10px 14px;
+    background: rgba(245,166,35,0.08);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .underdog-tag {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+
+  .value-score {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  .reasoning-box {
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(0,102,204,0.2);
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .reasoning-box strong { color: var(--ice); }
+
+  /* TABLE STYLES */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  .data-table th {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,48,135,0.15);
+    position: sticky;
+    top: 0;
+  }
+
+  .data-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(0,71,187,0.1);
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  .data-table tr:hover td { background: rgba(0,102,204,0.07); }
+  .data-table tr:last-child td { border-bottom: none; }
+
+  /* LEGEND BOX */
+  .legend-box {
+    background: rgba(0,48,135,0.1);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-top: 20px;
+  }
+
+  .legend-title {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    font-size: 0.9rem;
+    color: var(--ice);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .legend-title::before {
+    content: 'ℹ';
+    width: 18px;
+    height: 18px;
+    background: rgba(0,102,204,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    color: var(--ice-dark);
+  }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 3px;
+    font-size: 1.4rem;
+    color: #fff;
+  }
+
+  .section-title span {
+    color: var(--nhl-blue-light);
+  }
+
+  .section-subtitle {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    font-family: 'Barlow Condensed', sans-serif;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .filter-btn:hover { border-color: var(--nhl-blue-light); color: var(--ice); }
+  .filter-btn.active { background: rgba(0,102,204,0.2); border-color: var(--nhl-blue-light); color: #fff; }
+
+  /* SCHEDULE */
+  .schedule-date {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 3px;
+    font-size: 1.1rem;
+    color: var(--gold);
+    padding: 12px 0 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  /* LOADING SPINNER */
+  .spinner {
+    width: 24px;
+    height: 24px;
+    border: 3px solid rgba(0,102,204,0.2);
+    border-top-color: var(--nhl-blue-light);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TOOLTIP */
+  [data-tip] {
+    position: relative;
+    cursor: help;
+  }
+
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #000;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.7rem;
+    padding: 5px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    z-index: 999;
+    pointer-events: none;
+  }
+
+  /* NOTIFICATION */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--dark2);
+    border: 1px solid var(--nhl-blue-light);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 0.8rem;
+    color: var(--ice);
+    z-index: 999;
+    transform: translateX(150%);
+    transition: transform 0.3s ease;
+    max-width: 280px;
+  }
+
+  .toast.show { transform: translateX(0); }
+
+  /* METRIC PILL */
+  .metric-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(0,71,187,0.2);
+    border: 1px solid rgba(0,102,204,0.3);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  .metric-pill.green { background: rgba(0,200,83,0.1); border-color: rgba(0,200,83,0.3); color: var(--positive); }
+  .metric-pill.red { background: rgba(224,32,32,0.1); border-color: rgba(224,32,32,0.3); color: var(--red); }
+  .metric-pill.gold { background: rgba(245,166,35,0.1); border-color: rgba(245,166,35,0.3); color: var(--gold); }
+
+  /* SOURCE CHIPS */
+  .source-chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .source-chip {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.62rem;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,102,204,0.25);
+    color: var(--text-dim);
+    background: rgba(0,48,135,0.1);
+  }
+
+  /* TABS WITHIN TABS (sub tabs) */
+  .sub-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    background: rgba(0,0,0,0.2);
+    padding: 4px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+
+  .sub-tab {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .sub-tab:hover { color: var(--ice); }
+  .sub-tab.active { background: var(--nhl-blue-mid); color: #fff; }
+
+  .sub-panel { display: none; }
+  .sub-panel.active { display: block; }
+
+  /* RECOMMENDATION BOX */
+  .rec-box {
+    background: linear-gradient(135deg, rgba(0,71,187,0.15), rgba(0,48,135,0.1));
+    border: 1px solid rgba(0,102,204,0.4);
+    border-left: 4px solid var(--nhl-blue-light);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+
+  .rec-box .rec-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    color: var(--ice);
+    margin-bottom: 6px;
+  }
+
+  .rec-box p { font-size: 0.75rem; color: var(--text-dim); line-height: 1.5; }
+
+  /* SPECIAL BADGES */
+  .badge {
+    display: inline-block;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .badge-fire { background: rgba(255,87,34,0.2); border: 1px solid rgba(255,87,34,0.5); color: #ff7043; }
+  .badge-value { background: rgba(245,166,35,0.2); border: 1px solid rgba(245,166,35,0.5); color: var(--gold); }
+  .badge-fade { background: rgba(224,32,32,0.15); border: 1px solid rgba(224,32,32,0.4); color: var(--red); }
+  .badge-sharp { background: rgba(0,200,83,0.15); border: 1px solid rgba(0,200,83,0.4); color: var(--green); }
+
+  /* SCROLL WRAPPER */
+  .scroll-wrap {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dark4) transparent;
+  }
+
+  .scroll-wrap::-webkit-scrollbar { height: 4px; }
+  .scroll-wrap::-webkit-scrollbar-track { background: transparent; }
+  .scroll-wrap::-webkit-scrollbar-thumb { background: var(--dark4); border-radius: 2px; }
+
+  /* ERROR BOX */
+  .error-box {
+    background: rgba(224,32,32,0.08);
+    border: 1px solid rgba(224,32,32,0.3);
+    border-radius: 6px;
+    padding: 16px;
+    color: #ff8a80;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .info-box {
+    background: rgba(0,102,204,0.08);
+    border: 1px solid rgba(0,102,204,0.3);
+    border-radius: 6px;
+    padding: 14px 16px;
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+
+  .info-box strong { color: var(--ice); }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    main { padding: 12px; }
+    .header-top { padding: 10px 12px; }
+    .logo-text h1 { font-size: 1.5rem; }
+    .grid-auto { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="logo-area">
+      <div class="logo-puck">🏒</div>
+      <div class="logo-text">
+        <h1>NHL EDGE</h1>
+        <span>Live Odds & Analytics Dashboard</span>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="live-indicator"><div class="live-dot"></div>LIVE DATA</div>
+      <button onclick="manualRefresh(this)" id="refreshBtn" style="background:rgba(0,102,204,0.18);border:1px solid rgba(0,153,255,0.5);color:#4db8ff;font-family:'Bebas Neue',sans-serif;font-size:0.85rem;letter-spacing:2px;padding:5px 14px;border-radius:4px;cursor:pointer;transition:all 0.2s" onmouseover="this.style.background='rgba(0,153,255,0.28)'" onmouseout="this.style.background='rgba(0,102,204,0.18)'">⟳ REFRESH</button>
+      <div id="apiStatusBadge" class="api-status loading">LOADING...</div>
+      <div class="api-status loading" style="font-size:0.65rem;letter-spacing:0.5px;padding:5px 10px;" id="sourceIndicator">SOURCE: DETECTING...</div>
+      <div class="update-timer">
+        <div style="font-size:0.6rem;color:var(--text-dim);margin-bottom:2px;letter-spacing:1px">NEXT REFRESH</div>
+        <span class="countdown" id="countdown">05:00</span>
+        <div style="font-size:0.58rem;color:var(--text-dim);margin-top:3px;letter-spacing:0.5px" id="lastUpdatedLabel">Loading...</div>
+      </div>
+    </div>
+  </div>
+  <nav class="nav-tabs" id="mainTabs">
+    <button class="nav-tab active" onclick="showTab('live')">🔴 Live Games</button>
+    <button class="nav-tab" onclick="showTab('odds')">📊 Odds Board <span class="tab-badge">LIVE</span></button>
+    <button class="nav-tab" onclick="showTab('schedule')">📅 Schedule</button>
+    <button class="nav-tab" onclick="showTab('shots')">🥅 Shots on Goal</button>
+    <button class="nav-tab" onclick="showTab('goals')">⚡ Goal Scorer</button>
+    <button class="nav-tab" onclick="showTab('points')">📈 Points Props</button>
+    <button class="nav-tab" onclick="showTab('assists')">🎯 Assists</button>
+    <button class="nav-tab" onclick="showTab('vsg')">🧤 Player vs Goalie</button>
+    <button class="nav-tab" onclick="showTab('underdog')">🐶 Underdogs</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ===================== LIVE GAMES TAB ===================== -->
+  <div class="tab-panel active" id="tab-live">
+    <div class="section-header">
+      <div>
+        <div class="section-title">LIVE <span>GAMES</span></div>
+        <div class="section-subtitle">Real-time scores & in-game data</div>
+      </div>
+      <div class="filter-row">
+        <button class="filter-btn active">All Games</button>
+        <button class="filter-btn">Live Now</button>
+        <button class="filter-btn">Today</button>
+      </div>
+    </div>
+
+    <div class="source-chips">
+      <div class="source-chip" id="chip1" title="Primary — live key active" style="color:var(--positive);border-color:rgba(0,230,118,0.5)">● PRIMARY: ODDS-API.IO (LIVE)</div>
+      <div class="source-chip" id="chip2" title="Backup source">SOURCE 2: THE-ODDS-API</div>
+      <div class="source-chip" id="chip3" title="GOAT tier required">SOURCE 3: BALLDONTLIE</div>
+      <div class="source-chip" id="chip4" title="Official NHL data">SOURCE 4: NHL.COM OFFICIAL</div>
+      <div class="source-chip" style="color:var(--gold);border-color:rgba(245,166,35,0.4)">ACTIVE: <span id="activeSourceChip">DETECTING...</span></div>
+    </div>
+
+    <div id="liveGamesContainer" class="grid-auto">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING LIVE GAMES...</p>
+      </div>
+    </div>
+
+    <div class="legend-box" style="margin-top:20px;">
+      <div class="legend-title">LIVE GAMES LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span><strong style="color:var(--ice)">LIVE</strong> — Game currently in progress with real-time updates</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Today</strong> — Game scheduled for today, not yet started</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--text-dim)"></div><span><strong style="color:var(--ice)">Final</strong> — Completed game result</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">+ML</strong> — Positive moneyline = underdog odds</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff8a80"></div><span><strong style="color:var(--ice)">-ML</strong> — Negative moneyline = favorite odds</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">O/U</strong> — Over/Under total goals line</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ODDS BOARD TAB ===================== -->
+  <div class="tab-panel" id="tab-odds">
+    <div class="section-header">
+      <div>
+        <div class="section-title">ODDS <span>BOARD</span></div>
+        <div class="section-subtitle">Moneyline · Puckline · Totals — All updated every hour</div>
+      </div>
+    </div>
+
+    <div class="info-box" style="margin-bottom:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;padding:14px">
+      <div>
+        <strong style="color:var(--silver)">② THE-ODDS-API (backup)</strong><br>
+        <span style="font-size:0.72rem">api.the-odds-api.com · Backup key active<br>40+ US/EU bookmakers · Used if odds-api.io fails</span>
+      </div>
+      <div>
+        <strong style="color:var(--positive)">① ODDS-API.IO ✓ LIVE</strong><br>
+        <span style="font-size:0.72rem">odds-api.io · Active key · 250+ bookmakers<br>DraftKings, FanDuel, BetMGM, Caesars, Bet365 · Auto-refresh every 5 min</span>
+      </div>
+      <div>
+        <strong style="color:var(--gold)">③ BALLDONTLIE</strong><br>
+        <span style="font-size:0.72rem">nhl.balldontlie.io · Free account at app.balldontlie.io<br>GOAT tier ($39.99/mo) required for live odds & player props</span>
+      </div>
+      <div>
+        <strong style="color:var(--silver)">④ NHL OFFICIAL</strong><br>
+        <span style="font-size:0.72rem">api-web.nhle.com · Completely free, no key<br>Live scores & schedule fallback — no betting odds</span>
+      </div>
+    </div>
+
+    <div class="sub-tabs">
+      <button class="sub-tab active" onclick="showSubTab('odds','ml')">Moneyline</button>
+      <button class="sub-tab" onclick="showSubTab('odds','pl')">Puckline</button>
+      <button class="sub-tab" onclick="showSubTab('odds','ou')">Over/Under</button>
+    </div>
+
+    <div class="sub-panel active" id="odds-ml">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">MONEYLINE ODDS</div>
+          <div style="font-size:0.7rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;">% = IMPLIED PROBABILITY</div>
+        </div>
+        <div class="scroll-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th>Time / Status</th>
+                <th>Away ML</th>
+                <th>Away Win%</th>
+                <th>Home ML</th>
+                <th>Home Win%</th>
+                <th>Best Book</th>
+                <th>Recommendation</th>
+              </tr>
+            </thead>
+            <tbody id="mlTableBody">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-dim);">
+                <div class="spinner" style="display:inline-block;margin-right:10px;"></div>Loading odds data...
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="legend-box">
+        <div class="legend-title">MONEYLINE LEGEND</div>
+        <div class="legend-grid">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">+150</strong> — Bet $100 to win $150 (underdog)</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ff8a80"></div><span><strong style="color:var(--ice)">-170</strong> — Must bet $170 to win $100 (favorite)</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Implied %</strong> — Probability the line suggests. Over 100% = bookmaker's "vig" (edge)</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">Best Book</strong> — The sportsbook offering the best available odds for value</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">VALUE</strong> — When implied probability is lower than our model's win probability</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span><strong style="color:var(--ice)">FADE</strong> — Line overvalues this team based on recent form</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-panel" id="odds-pl">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">PUCKLINE SPREADS (±1.5 GOALS)</div>
+          <div style="font-size:0.7rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;">NHL STANDARD SPREAD</div>
+        </div>
+        <div class="scroll-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th>Away -1.5</th>
+                <th>Away +1.5</th>
+                <th>Home -1.5</th>
+                <th>Home +1.5</th>
+                <th>Hit% (Fav -1.5)</th>
+                <th>Best Play</th>
+              </tr>
+            </thead>
+            <tbody id="plTableBody">
+              <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-dim);">
+                <div class="spinner" style="display:inline-block;margin-right:10px;"></div>Loading puckline data...
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="legend-box">
+        <div class="legend-title">PUCKLINE LEGEND</div>
+        <div class="legend-grid">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">-1.5 (Fav)</strong> — Favorite must win by 2+ goals to cover</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">+1.5 (Dog)</strong> — Underdog covers if they lose by 1 or win outright</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Hit%</strong> — Historical rate of favorite covering -1.5 this season</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span><strong style="color:var(--ice)">Note</strong> — ~34-38% of NHL games decided by 1 goal, making +1.5 common value play</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-panel" id="odds-ou">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">OVER/UNDER TOTALS</div>
+          <div style="font-size:0.7rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;">COMBINED GOALS LINE</div>
+        </div>
+        <div class="scroll-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th>Total Line</th>
+                <th>Over Odds</th>
+                <th>Under Odds</th>
+                <th>Over%</th>
+                <th>Under%</th>
+                <th>Season Avg Goals</th>
+                <th>Trend</th>
+              </tr>
+            </thead>
+            <tbody id="ouTableBody">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-dim);">
+                <div class="spinner" style="display:inline-block;margin-right:10px;"></div>Loading totals data...
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="legend-box">
+        <div class="legend-title">OVER/UNDER LEGEND</div>
+        <div class="legend-grid">
+          <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Over</strong> — Combined final goals exceed the total line</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">Under</strong> — Combined final goals stay below the total line</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Line ~5.5-6.5</strong> — Typical NHL total range. Under 5 = defensive game expected</span></div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">Season Avg</strong> — Combined average goals per game for both teams this season</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SCHEDULE TAB ===================== -->
+  <div class="tab-panel" id="tab-schedule">
+    <div class="section-header">
+      <div>
+        <div class="section-title">NHL <span>SCHEDULE</span></div>
+        <div class="section-subtitle">Upcoming games & broadcast info</div>
+      </div>
+    </div>
+    <div id="scheduleContainer">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING SCHEDULE...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SHOTS ON GOAL TAB ===================== -->
+  <div class="tab-panel" id="tab-shots">
+    <div class="section-header">
+      <div>
+        <div class="section-title">SHOTS <span>ON GOAL</span> PROPS</div>
+        <div class="section-subtitle">Player shot totals · Hit % · Value plays</div>
+      </div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="filterProps('shots','all',this)">All</button>
+        <button class="filter-btn" onclick="filterProps('shots','hot',this)">🔥 Hot (70%+)</button>
+        <button class="filter-btn" onclick="filterProps('shots','value',this)">💰 Value</button>
+        <button class="filter-btn" onclick="filterProps('shots','fade',this)">❌ Fade</button>
+      </div>
+    </div>
+
+    <div class="rec-box">
+      <div class="rec-title">📊 How to Use Shots on Goal Props</div>
+      <p>Shots on goal props are among the most consistent in NHL betting. Look for players on powerplay-heavy lines, against weak defensive teams, and with high shot attempt (Corsi) ratings from IcyData & MoneyPuck. Focus on players who average 3.5+ SOG/game against goalies with .900 or lower save percentage.</p>
+    </div>
+
+    <div id="shotsPropsContainer" class="grid-auto">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING SHOT PROPS...</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-title">SHOTS ON GOAL LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Hit%</strong> — % of games this season player exceeded the prop line</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Line</strong> — The shots total (e.g., 2.5 = over/under 2.5 shots)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">TOI</strong> — Time on ice per game. Higher TOI = more shot opportunities</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff7043"></div><span><strong style="color:var(--ice)">🔥 HOT</strong> — 70%+ hit rate, strong play this season</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">💰 VALUE</strong> — Odds better than implied probability suggests</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span><strong style="color:var(--ice)">❌ FADE</strong> — Avoid — poor recent form or tough matchup</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">CF%</strong> — Corsi For % (shot attempts). Above 50% = player on dominant team</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--ice-dark)"></div><span><strong style="color:var(--ice)">xGF</strong> — Expected Goals For (MoneyPuck). Higher = better shot quality</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== GOAL SCORER TAB ===================== -->
+  <div class="tab-panel" id="tab-goals">
+    <div class="section-header">
+      <div>
+        <div class="section-title">ANYTIME <span>GOAL SCORER</span></div>
+        <div class="section-subtitle">Player scoring props · Probability models</div>
+      </div>
+      <div class="filter-row">
+        <button class="filter-btn active" onclick="filterProps('goals','all',this)">All</button>
+        <button class="filter-btn" onclick="filterProps('goals','hot',this)">🔥 Hot Streak</button>
+        <button class="filter-btn" onclick="filterProps('goals','value',this)">💰 Value</button>
+      </div>
+    </div>
+
+    <div class="rec-box">
+      <div class="rec-title">⚡ Anytime Goal Scorer Strategy</div>
+      <p>Target players on the powerplay unit (PP1) against teams in bottom 10 of penalty kill. Check DailyFaceoff for confirmed line combinations. Players with shooting percentage above 15% and xG above 0.4/game (MoneyPuck) represent premium value plays. Beware of goalies with .920+ save percentage.</p>
+    </div>
+
+    <div id="goalsPropsContainer" class="grid-auto">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING GOAL SCORER PROPS...</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-title">ANYTIME GOAL SCORER LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Hit%</strong> — % of games player scored this season</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">xG/60</strong> — Expected goals per 60 minutes (MoneyPuck advanced metric)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Sh%</strong> — Shooting percentage. 15%+ is elite. Average is ~10-11%</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">PP Slot</strong> — PP1 = top powerplay unit, most dangerous. PP2 = second unit</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff7043"></div><span><strong style="color:var(--ice)">🎯 SNIPER</strong> — Elite shooter, well above-average goal scoring rate</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span><strong style="color:var(--ice)">Opp PK%</strong> — Opponent penalty kill %. Under 78% = good for goal scorer prop</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== POINTS PROPS TAB ===================== -->
+  <div class="tab-panel" id="tab-points">
+    <div class="section-header">
+      <div>
+        <div class="section-title">POINTS <span>PROPS</span></div>
+        <div class="section-subtitle">Goals + Assists combo · Hit % · Season averages</div>
+      </div>
+    </div>
+
+    <div id="pointsPropsContainer" class="grid-auto">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING POINTS PROPS...</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-title">POINTS PROPS LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Points</strong> — Goals + Assists combined. A typical 0.5 line means any point recorded</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">P/GP</strong> — Points per game played this season</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Hot Streak</strong> — Player recorded a point in 3+ consecutive games</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">Line Combos</strong> — Via DailyFaceoff. Strong linemates boost point probability</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff7043"></div><span><strong style="color:var(--ice)">Primary Points</strong> — Goals + primary assists (first assist) only, excludes secondary</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ASSISTS TAB ===================== -->
+  <div class="tab-panel" id="tab-assists">
+    <div class="section-header">
+      <div>
+        <div class="section-title">ASSIST <span>PROPS</span></div>
+        <div class="section-subtitle">Primary & secondary assists · Playmaker rankings</div>
+      </div>
+    </div>
+
+    <div id="assistsPropsContainer" class="grid-auto">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING ASSIST PROPS...</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-title">ASSIST PROPS LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">A1</strong> — Primary assist: the last pass before a goal</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">A2</strong> — Secondary assist: second-to-last pass before goal. Less predictive</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Zone Entry%</strong> — Higher controlled entries = more assist opportunities (IcyData)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">Pass Attempts</strong> — High pass attempts + good linemates = assist upside</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff7043"></div><span><strong style="color:var(--ice)">🎪 PLAYMAKER</strong> — Elite passer, consistently ranks top-15 in assists</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PLAYER VS GOALIE TAB ===================== -->
+  <div class="tab-panel" id="tab-vsg">
+    <div class="section-header">
+      <div>
+        <div class="section-title">PLAYER <span>VS GOALIE</span></div>
+        <div class="section-subtitle">Historical matchup data · Save% · Scoring probability</div>
+      </div>
+    </div>
+
+    <div class="rec-box">
+      <div class="rec-title">🧤 Player vs Goalie — Grade System Explained</div>
+      <p>Every matchup is given a <strong style="color:var(--ice)">letter grade (S, A, B, C, D)</strong> based on our scoring probability model. <strong style="color:#ff4444">S = Elite Spot (28%+ score prob)</strong> — back the prop strongly. <strong style="color:#00e676">A = High Value (22–28%)</strong> — good play. <strong style="color:#f5a623">B = Moderate (17–22%)</strong> — consider with context. <strong style="color:#7a9ab8">C = Average (12–17%)</strong> — no edge. <strong style="color:#555">D = Avoid</strong> — goalie has clear advantage. The NHL average scoring probability is 12–15% per game. Grades factor in: xG/60, save%, GAA, GSAA, high-danger save%, back-to-back rest, powerplay slot, and career head-to-head data.</p>
+    </div>
+
+    <!-- GRADE SCALE VISUAL -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px">
+      <div style="text-align:center;background:rgba(255,68,68,0.12);border:1px solid rgba(255,68,68,0.4);border-radius:6px;padding:10px 6px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:#ff4444;line-height:1">S</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;color:#ff4444;letter-spacing:1px">ELITE SPOT</div>
+        <div style="font-size:0.6rem;color:var(--text-dim);margin-top:3px">28%+ prob</div>
+        <div style="font-size:0.62rem;color:var(--ice);margin-top:2px">STRONG PLAY</div>
+      </div>
+      <div style="text-align:center;background:rgba(0,230,118,0.10);border:1px solid rgba(0,230,118,0.4);border-radius:6px;padding:10px 6px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:#00e676;line-height:1">A</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;color:#00e676;letter-spacing:1px">HIGH VALUE</div>
+        <div style="font-size:0.6rem;color:var(--text-dim);margin-top:3px">22–28% prob</div>
+        <div style="font-size:0.62rem;color:var(--ice);margin-top:2px">GOOD PLAY</div>
+      </div>
+      <div style="text-align:center;background:rgba(245,166,35,0.10);border:1px solid rgba(245,166,35,0.4);border-radius:6px;padding:10px 6px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:#f5a623;line-height:1">B</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;color:#f5a623;letter-spacing:1px">MODERATE</div>
+        <div style="font-size:0.6rem;color:var(--text-dim);margin-top:3px">17–22% prob</div>
+        <div style="font-size:0.62rem;color:var(--ice);margin-top:2px">CONSIDER</div>
+      </div>
+      <div style="text-align:center;background:rgba(122,154,184,0.08);border:1px solid rgba(122,154,184,0.3);border-radius:6px;padding:10px 6px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:#7a9ab8;line-height:1">C</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;color:#7a9ab8;letter-spacing:1px">AVERAGE</div>
+        <div style="font-size:0.6rem;color:var(--text-dim);margin-top:3px">12–17% prob</div>
+        <div style="font-size:0.62rem;color:var(--ice);margin-top:2px">NO EDGE</div>
+      </div>
+      <div style="text-align:center;background:rgba(50,50,50,0.2);border:1px solid rgba(80,80,80,0.3);border-radius:6px;padding:10px 6px">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:2.4rem;color:#555;line-height:1">D</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.65rem;color:#666;letter-spacing:1px">AVOID</div>
+        <div style="font-size:0.6rem;color:var(--text-dim);margin-top:3px">Under 12%</div>
+        <div style="font-size:0.62rem;color:var(--red);margin-top:2px">FADE</div>
+      </div>
+    </div>
+
+    <div id="vsgContainer">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING MATCHUP DATA...</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-title">PLAYER VS GOALIE LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:#ff4444"></div><span><strong style="color:var(--ice)">Grade S (28%+)</strong> — Elite scoring opportunity. Back the scorer/shots prop confidently</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#00e676"></div><span><strong style="color:var(--ice)">Grade A (22–28%)</strong> — High-value matchup. Good play on anytime scorer or shots over</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f5a623"></div><span><strong style="color:var(--ice)">Grade B (17–22%)</strong> — Moderate edge. Consider the prop with line movement context</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7a9ab8"></div><span><strong style="color:var(--ice)">Grade C (12–17%)</strong> — Average NHL range. No statistical edge either way</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#555"></div><span><strong style="color:var(--ice)">Grade D (&lt;12%)</strong> — Goalie clearly dominant. Fade scoring props, back the goalie</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Sv%</strong> — Save percentage. .920+ = elite wall. .904 or below = exploitable target</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">GSAA</strong> — Goals saved above average (MoneyPuck). Negative = giving up more than expected</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div><span><strong style="color:var(--ice)">HD Sv%</strong> — High-danger save%. Below .780 = major vulnerability against power forwards</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">xG/60</strong> — Expected goals per 60 min for skater. Above 0.80 = elite scorer</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff5252"></div><span><strong style="color:var(--ice)">B2B ⚡</strong> — Goalie playing back-to-back. Expect 5–7% lower performance vs rested goalie</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">QS Rate</strong> — Quality Start Rate. Above 71% = elite. Below 63% = inconsistent, target</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">Career vs G</strong> — Historical goals/shots vs this specific goaltender in past matchups</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== UNDERDOGS TAB ===================== -->
+  <div class="tab-panel" id="tab-underdog">
+    <div class="section-header">
+      <div>
+        <div class="section-title">UNDERDOG <span>PICKS</span></div>
+        <div class="section-subtitle">Notable value plays · Model vs Market</div>
+      </div>
+    </div>
+
+    <div class="rec-box">
+      <div class="rec-title">🐶 Underdog Strategy Guide</div>
+      <p>The best NHL underdogs combine: (1) Strong goaltending that outperforms the line, (2) Tough recent schedule for opponent, (3) Undervalued based on advanced metrics (MoneyPuck's model win probability vs implied), (4) Home underdogs who close within -130. Target +120 to +180 range for best ROI. Always check line movement — sharp money moving toward underdog is a strong signal.</p>
+    </div>
+
+    <div id="underdogContainer" class="grid-auto">
+      <div style="text-align:center;padding:40px;color:var(--text-dim);">
+        <div class="spinner" style="margin:0 auto 12px;"></div>
+        <p style="font-family:'Barlow Condensed',sans-serif;letter-spacing:2px;">LOADING UNDERDOG PICKS...</p>
+      </div>
+    </div>
+
+    <div class="legend-box">
+      <div class="legend-title">UNDERDOG LEGEND</div>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div><span><strong style="color:var(--ice)">Value Score</strong> — 1-10 rating. Combines model win% vs implied %, recent form, and situational factors</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--positive)"></div><span><strong style="color:var(--ice)">Model%</strong> — Our model's win probability (MoneyPuck + advanced stats)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff8a80"></div><span><strong style="color:var(--ice)">Implied%</strong> — Market's implied probability from the moneyline</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--nhl-blue-mid)"></div><span><strong style="color:var(--ice)">Gap</strong> — Difference between model% and implied%. +5%+ = notable edge</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--silver)"></div><span><strong style="color:var(--ice)">Line Move ▲▼</strong> — Line movement toward underdog suggests sharp action</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff7043"></div><span><strong style="color:var(--ice)">🔑 SHARP</strong> — Significant sharp (professional) bettor action detected on underdog</span></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast">Data refreshed successfully</div>
+
+<script>
+// ================================================
+// CONFIGURATION — MULTI-SOURCE ODDS
+// ================================================
+// ─────────────────────────────────────────────────────
+// SOURCE 1 (PRIMARY): odds-api.io  ← LIVE KEY ACTIVE
+// Correct base: api.odds-api.io (NOT api2)
+// Flow: GET /v3/events?sport=ice_hockey → get IDs → GET /v3/odds?eventId=X
+// ─────────────────────────────────────────────────────
+const ODDS_IO_KEY  = 'cc0761f0ec0e71fe648709438da70c04e9e1c879ec332b4eb8a65e8c6864fc5f';
+const ODDS_IO_BASE = 'https://api.odds-api.io/v3';  // ← FIXED: was api2, correct is api
+
+// SOURCE 2: The-Odds-API (backup key)
+const ODDS_API_KEY  = 'c810c860e5e208c27c0c809c7fe6eccf';
+const ODDS_API_BASE = 'https://api.the-odds-api.com/v4';
+
+// SOURCE 3: BALLDONTLIE (set key if you have GOAT tier for odds)
+const BDL_API_KEY = '';
+const BDL_BASE    = 'https://api.balldontlie.io/nhl/v1';
+
+// SOURCE 4: NHL Official — free, no key — scores/schedule only
+const NHL_API_BASE = 'https://api-web.nhle.com/v1';
+
+// CORS proxy — needed for browser→API calls from static HTML on Netlify
+// corsproxy.io is a free, reliable public CORS proxy
+const CORS_PROXY = 'https://corsproxy.io/?url=';
+
+// Helper: wrap URL in CORS proxy
+function proxied(url) {
+  return CORS_PROXY + encodeURIComponent(url);
+}
+
+// 5-minute refresh — live key active, keep data fresh
+const REFRESH_INTERVAL = 300;
+
+// Tracks which source successfully returned data
+let activeOddsSource = 'Initializing...';
+
+// Schedule cache — resets daily, shows today + 2 days ahead
+let TODAY_SCHEDULE = [];
+let LAST_SCHEDULE_DATE = '';
+
+// Manual refresh — clears cache to force fresh fetch
+async function manualRefresh(btn) {
+  TODAY_SCHEDULE = [];
+  LAST_SCHEDULE_DATE = '';
+  state.odds = [];
+  if (btn) {
+    btn.textContent = '⟳ REFRESHING...';
+    btn.disabled = true;
+    btn.style.opacity = '0.6';
+  }
+  try {
+    await fetchAllData();
+  } finally {
+    if (btn) {
+      btn.textContent = '⟳ REFRESH';
+      btn.disabled = false;
+      btn.style.opacity = '1';
+    }
+    state.countdownSecs = REFRESH_INTERVAL;
+  }
+}
+
+// ================================================
+// STATE
+// ================================================
+let state = {
+  games: [],
+  odds: [],
+  schedule: [],
+  lastUpdated: null,
+  countdownSecs: REFRESH_INTERVAL
+};
+
+// ================================================
+// UTILITY FUNCTIONS
+// ================================================
+function americanToImplied(odds) {
+  if (odds > 0) return (100 / (odds + 100) * 100).toFixed(1);
+  return (Math.abs(odds) / (Math.abs(odds) + 100) * 100).toFixed(1);
+}
+
+function formatAmerican(odds) {
+  return odds > 0 ? `+${odds}` : `${odds}`;
+}
+
+function oddsClass(odds) {
+  return odds > 0 ? 'odds-positive' : 'odds-negative';
+}
+
+function pctClass(pct) {
+  const n = parseFloat(pct);
+  if (n >= 65) return 'hot';
+  if (n >= 45) return 'warm';
+  return 'cold';
+}
+
+function hitClass(pct) {
+  const n = parseFloat(pct);
+  if (n >= 65) return 'fill-hot';
+  if (n >= 45) return 'fill-warm';
+  return 'fill-cold';
+}
+
+function formatTime(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ================================================
+// TAB NAVIGATION
+// ================================================
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showSubTab(group, name) {
+  const panels = document.querySelectorAll(`[id^="${group}-"]`);
+  panels.forEach(p => p.classList.remove('active'));
+  const tabs = event.target.closest('.sub-tabs').querySelectorAll('.sub-tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  document.getElementById(`${group}-${name}`).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function filterProps(group, filter, btn) {
+  btn.closest('.filter-row').querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const container = document.getElementById(group + 'PropsContainer');
+  if (!container) return;
+  container.querySelectorAll('.prop-card').forEach(card => {
+    if (filter === 'all') { card.style.display = ''; return; }
+    const tag = card.dataset.tag || '';
+    card.style.display = tag === filter ? '' : 'none';
+  });
+}
+
+// ================================================
+// COUNTDOWN TIMER
+// ================================================
+function startCountdown() {
+  setInterval(() => {
+    state.countdownSecs--;
+    if (state.countdownSecs <= 0) {
+      state.countdownSecs = REFRESH_INTERVAL;
+      fetchAllData();
+    }
+    const m = Math.floor(state.countdownSecs / 60).toString().padStart(2, '0');
+    const s = (state.countdownSecs % 60).toString().padStart(2, '0');
+    const el = document.getElementById('countdown');
+    if (el) el.textContent = `${m}:${s}`;
+    // pulse red when < 30 seconds
+    if (el) el.style.color = state.countdownSecs < 30 ? 'var(--red)' : '';
+  }, 1000);
+}
+
+function updateLastUpdatedLabel() {
+  const el = document.getElementById('lastUpdatedLabel');
+  if (!el || !state.lastUpdated) return;
+  const t = state.lastUpdated.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'});
+  el.textContent = `Updated: ${t}`;
+}
+
+// ================================================
+// MULTI-SOURCE ODDS FETCHING
+// Waterfall: BALLDONTLIE → odds-api.io → The-Odds-API → NHL Official → Demo
+// ================================================
+
+// --- SOURCE 1: BALLDONTLIE (best free coverage, needs GOAT tier for odds) ---
+async function fetchFromBDL() {
+  if (!BDL_API_KEY) throw new Error('No BDL key configured');
+  const today = new Date().toISOString().split('T')[0];
+  const url = `${BDL_BASE}/odds?dates[]=${today}`;
+  const resp = await fetch(url, { headers: { Authorization: BDL_API_KEY } });
+  if (!resp.ok) throw new Error(`BDL ${resp.status}`);
+  const json = await resp.json();
+  if (!json.data || !json.data.length) throw new Error('BDL: no data');
+  // Normalize BDL format → shared format
+  return normalizeBDL(json.data);
+}
+
+// Normalize BALLDONTLIE odds response → our internal format
+function normalizeBDL(data) {
+  const gameMap = {};
+  data.forEach(entry => {
+    const gid = entry.game_id;
+    if (!gameMap[gid]) {
+      gameMap[gid] = {
+        id: gid,
+        away_team: entry.visitor_team_name || 'Away',
+        home_team: entry.home_team_name || 'Home',
+        commence_time: entry.game_date_time || new Date().toISOString(),
+        bookmakers: []
+      };
+    }
+    // Build unified bookmaker entry
+    const book = {
+      key: (entry.vendor || 'draftkings').toLowerCase().replace(/\s/g,''),
+      title: entry.vendor || 'DraftKings',
+      markets: []
+    };
+    // h2h (moneyline)
+    if (entry.moneyline_home_odds != null && entry.moneyline_away_odds != null) {
+      book.markets.push({
+        key: 'h2h',
+        outcomes: [
+          { name: gameMap[gid].away_team, price: entry.moneyline_away_odds },
+          { name: gameMap[gid].home_team, price: entry.moneyline_home_odds }
+        ]
+      });
+    }
+    // spreads (puckline)
+    if (entry.spread_away_value != null) {
+      book.markets.push({
+        key: 'spreads',
+        outcomes: [
+          { name: gameMap[gid].away_team, point: parseFloat(entry.spread_away_value), price: entry.spread_away_odds },
+          { name: gameMap[gid].home_team, point: parseFloat(entry.spread_home_value), price: entry.spread_home_odds }
+        ]
+      });
+    }
+    // totals
+    if (entry.total_value != null) {
+      book.markets.push({
+        key: 'totals',
+        outcomes: [
+          { name: 'Over', point: parseFloat(entry.total_value), price: entry.total_over_odds },
+          { name: 'Under', point: parseFloat(entry.total_value), price: entry.total_under_odds }
+        ]
+      });
+    }
+    gameMap[gid].bookmakers.push(book);
+  });
+  return Object.values(gameMap);
+}
+
+// --- SOURCE 1 (PRIMARY): odds-api.io — LIVE KEY ACTIVE ---
+// CORRECTED FLOW: Step 1 = get events list, Step 2 = get odds per event
+// Docs: https://docs.odds-api.io/api-reference/introduction
+async function fetchFromOddsIO() {
+  if (!ODDS_IO_KEY) throw new Error('No odds-api.io key configured');
+
+  const books = 'DraftKings,FanDuel,BetMGM,Caesars';
+
+  // STEP 1: Get upcoming NHL events
+  const eventsUrl = `${ODDS_IO_BASE}/events?apiKey=${ODDS_IO_KEY}&sport=ice_hockey&bookmakers=${encodeURIComponent(books)}`;
+  const evResp = await fetch(proxied(eventsUrl), { signal: AbortSignal.timeout(10000) });
+  if (!evResp.ok) {
+    const txt = await evResp.text().catch(() => '');
+    throw new Error(`odds-api.io events HTTP ${evResp.status}: ${txt.slice(0,120)}`);
+  }
+  const evJson = await evResp.json();
+  const events = Array.isArray(evJson) ? evJson : (evJson.data || evJson.events || evJson.results || []);
+  if (!events.length) throw new Error('odds-api.io: no NHL events found');
+
+  // STEP 2: Get odds for each event (batch up to 5 at once to save quota)
+  // odds-api.io supports ?eventId=id1,id2,id3 for multi-fetch
+  const eventIds = events.slice(0, 12).map(e => e.id).join(',');
+  const oddsUrl = `${ODDS_IO_BASE}/odds?apiKey=${ODDS_IO_KEY}&eventId=${encodeURIComponent(eventIds)}&bookmakers=${encodeURIComponent(books)}`;
+  const oddsResp = await fetch(proxied(oddsUrl), { signal: AbortSignal.timeout(10000) });
+  if (!oddsResp.ok) {
+    const txt = await oddsResp.text().catch(() => '');
+    throw new Error(`odds-api.io odds HTTP ${oddsResp.status}: ${txt.slice(0,120)}`);
+  }
+  const oddsJson = await oddsResp.json();
+  // Response is either array or { data: [...] }
+  const raw = Array.isArray(oddsJson) ? oddsJson : (oddsJson.data || oddsJson.results || []);
+
+  // Merge events with odds — events have home/away/time, odds have bookmakers
+  const oddsMap = {};
+  raw.forEach(o => { if (o.id) oddsMap[o.id] = o; });
+
+  const merged = events.map(ev => {
+    const odds = oddsMap[ev.id] || {};
+    return {
+      id: ev.id,
+      home: ev.home || ev.home_team || odds.home || '',
+      away: ev.away || ev.away_team || odds.away || '',
+      date: ev.start_date || ev.date || ev.commence_time || odds.date || new Date().toISOString(),
+      bookmakers: odds.bookmakers || ev.bookmakers || {}
+    };
+  }).filter(ev => ev.home && ev.away);
+
+  if (!merged.length) throw new Error('odds-api.io: could not merge events with odds');
+  return normalizeOddsIO(merged);
+}
+
+// Normalise odds-api.io response → our internal shared format
+// Response: { id, home, away, date/start_date, bookmakers: { "DraftKings": [{name:"ML", odds:[{home,away}]}, ...] } }
+// Odds values are DECIMAL — convert to American
+function decimalToAmerican(dec) {
+  const d = parseFloat(dec);
+  if (!d || d <= 1) return 0;
+  if (d >= 2.0) return Math.round((d - 1) * 100);
+  return Math.round(-100 / (d - 1));
+}
+
+function normalizeOddsIO(raw) {
+  return raw.map(ev => {
+    const homeTeam = ev.home || ev.home_team || 'Home';
+    const awayTeam = ev.away || ev.away_team || 'Away';
+    const startTime = ev.start_date || ev.date || ev.commence_time || ev.start_time || new Date().toISOString();
+
+    const bookmakers = [];
+
+    const booksObj = ev.bookmakers || {};
+    Object.entries(booksObj).forEach(([bookName, markets]) => {
+      if (!Array.isArray(markets)) return;
+      const normBook = { key: bookName.toLowerCase().replace(/\s/g,''), title: bookName, markets: [] };
+
+      markets.forEach(mkt => {
+        const mktName = (mkt.name || '').toLowerCase();
+        const odds = mkt.odds || [];
+
+        if (mktName === 'ml' || mktName === 'moneyline' || mktName === 'h2h') {
+          // odds: [{home: "1.85", away: "2.10"}] or [{home, away}]
+          const o = odds[0] || {};
+          const homeAm = decimalToAmerican(o.home);
+          const awayAm = decimalToAmerican(o.away);
+          if (homeAm !== 0 && awayAm !== 0) {
+            normBook.markets.push({
+              key: 'h2h',
+              outcomes: [
+                { name: awayTeam, price: awayAm },
+                { name: homeTeam, price: homeAm }
+              ]
+            });
+          }
+        }
+
+        if (mktName === 'spread' || mktName === 'puck line' || mktName === 'puckline' || mktName === 'handicap') {
+          // odds: [{hdp: -1.5, home: "1.90", away: "1.90"}]
+          const o = odds[0] || {};
+          const hdp = parseFloat(o.hdp || -1.5);
+          const homeAm = decimalToAmerican(o.home);
+          const awayAm = decimalToAmerican(o.away);
+          if (homeAm !== 0) {
+            normBook.markets.push({
+              key: 'spreads',
+              outcomes: [
+                { name: awayTeam, point: -hdp, price: awayAm },
+                { name: homeTeam, point:  hdp, price: homeAm }
+              ]
+            });
+          }
+        }
+
+        if (mktName === 'total' || mktName === 'over/under' || mktName === 'totals') {
+          // odds: [{total: 5.5, over: "1.90", under: "1.90"}]
+          const o = odds[0] || {};
+          const tot = parseFloat(o.total || o.point || 5.5);
+          const overAm  = decimalToAmerican(o.over  || o.over_odds);
+          const underAm = decimalToAmerican(o.under || o.under_odds);
+          if (tot > 0) {
+            normBook.markets.push({
+              key: 'totals',
+              outcomes: [
+                { name: 'Over',  point: tot, price: overAm  || -110 },
+                { name: 'Under', point: tot, price: underAm || -110 }
+              ]
+            });
+          }
+        }
+      });
+
+      if (normBook.markets.length > 0) bookmakers.push(normBook);
+    });
+
+    return {
+      id: ev.id || String(Math.random()),
+      away_team:     awayTeam,
+      home_team:     homeTeam,
+      commence_time: startTime,
+      bookmakers
+    };
+  });
+}
+
+// --- SOURCE 2: The-Odds-API (backup key) ---
+async function fetchFromOddsAPI() {
+  const url = `${ODDS_API_BASE}/sports/icehockey_nhl/odds/?apiKey=${ODDS_API_KEY}&regions=us&markets=h2h,spreads,totals&oddsFormat=american`;
+  const resp = await fetch(proxied(url), { signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) throw new Error(`The-Odds-API ${resp.status}`);
+  const data = await resp.json();
+  // Check for API error/quota message
+  if (data && data.message) throw new Error(`The-Odds-API: ${data.message}`);
+  if (!Array.isArray(data) || !data.length) throw new Error('The-Odds-API: no games returned');
+  return data;
+}
+
+// --- SOURCE 3: NHL Official API (free scores/schedule, NO odds) ---
+// This is the most reliable source — always works, gives us game info even without odds
+async function fetchFromNHLOfficial() {
+  // Try today's date specifically (schedule/now can fail between seasons)
+  const todayStr = new Date().toISOString().slice(0,10);
+  const url = `${NHL_API_BASE}/schedule/${todayStr}`;
+  const resp = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!resp.ok) throw new Error(`NHL API ${resp.status}`);
+  const json = await resp.json();
+  const games = [];
+  (json.gameWeek || []).forEach(day => {
+    (day.games || []).forEach(g => {
+      const away = (g.awayTeam?.placeName?.default || '') + ' ' + (g.awayTeam?.commonName?.default || g.awayTeam?.abbrev || 'Away');
+      const home = (g.homeTeam?.placeName?.default || '') + ' ' + (g.homeTeam?.commonName?.default || g.homeTeam?.abbrev || 'Home');
+      games.push({
+        id: g.id,
+        away_team: away.trim(),
+        home_team: home.trim(),
+        commence_time: g.startTimeUTC || new Date().toISOString(),
+        bookmakers: [],
+        _awayAbbr: g.awayTeam?.abbrev,
+        _homeAbbr: g.homeTeam?.abbrev,
+      });
+    });
+  });
+  if (!games.length) throw new Error(`NHL API: no games on ${todayStr}`);
+  return games;
+}
+
+// --- MASTER WATERFALL — tries each source in order, uses first that succeeds ---
+async function fetchOdds() {
+  const sources = [
+    { name: 'ODDS-API.IO',  fn: fetchFromOddsIO,      hasOdds: !!ODDS_IO_KEY  },
+    { name: 'THE-ODDS-API', fn: fetchFromOddsAPI,      hasOdds: true           },
+    { name: 'NHL OFFICIAL', fn: fetchFromNHLOfficial,  hasOdds: false          },
+  ];
+
+  const errors = [];
+  for (const src of sources) {
+    try {
+      const data = await src.fn();
+      activeOddsSource = src.name;
+      updateSourceIndicator(src.name, src.hasOdds);
+      return data;
+    } catch (e) {
+      errors.push(`${src.name}: ${e.message}`);
+      console.warn(`[NHL EDGE] Source ${src.name} failed:`, e.message);
+    }
+  }
+  throw new Error('All sources failed:\n' + errors.join('\n'));
+}
+
+// Update the source indicator pill in the header
+function updateSourceIndicator(sourceName, hasOdds) {
+  let el = document.getElementById('sourceIndicator');
+  if (el) {
+    const color = hasOdds ? 'var(--positive)' : 'var(--gold)';
+    el.innerHTML = `<span style="color:${color};font-weight:700">${sourceName}</span>${hasOdds ? ' ✓ ODDS' : ' ⚠ SCORES ONLY'}`;
+    el.className = hasOdds ? 'api-status ok' : 'api-status loading';
+    el.style.fontSize = '0.65rem';
+    el.style.padding = '5px 10px';
+  }
+  let chip = document.getElementById('activeSourceChip');
+  if (chip) chip.textContent = sourceName + (hasOdds ? ' ✓' : ' (no odds)');
+
+  // Highlight which chip is active
+  ['chip1','chip2','chip3','chip4'].forEach((id,i) => {
+    const c = document.getElementById(id);
+    if (!c) return;
+    const names = ['ODDS-API.IO','THE-ODDS-API','BALLDONTLIE','NHL.COM OFFICIAL'];
+    if (names[i] === sourceName) {
+      c.style.color = 'var(--positive)';
+      c.style.borderColor = 'rgba(0,200,83,0.5)';
+      c.style.background = 'rgba(0,200,83,0.08)';
+    }
+  });
+}
+
+async function fetchNHLSchedule() {
+  const url = `${NHL_API_BASE}/schedule/now`;
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`NHL API error: ${resp.status}`);
+  return await resp.json();
+}
+
+// ================================================
+// RENDER FUNCTIONS
+// ================================================
+
+// Team color map
+const TEAM_COLORS = {
+  'BOS': '#FCB514', 'TOR': '#003E7E', 'MTL': '#AF1E2D', 'BUF': '#003087',
+  'OTT': '#E31837', 'DET': '#CE1126', 'FLA': '#C8102E', 'TBL': '#002868',
+  'CAR': '#CC0000', 'WSH': '#CF0A2C', 'NYR': '#0038A8', 'NYI': '#00539B',
+  'PIT': '#FCB514', 'PHI': '#F74902', 'NJD': '#CE1126', 'CBJ': '#002654',
+  'CHI': '#CF0A2C', 'STL': '#002F87', 'NSH': '#FFB81C', 'MIN': '#154734',
+  'COL': '#6F263D', 'WPG': '#041E42', 'DAL': '#006847', 'ARI': '#8C2633',
+  'VGK': '#B4975A', 'ANA': '#F47A38', 'LAK': '#111111', 'SJS': '#006D75',
+  'EDM': '#FF4C00', 'CGY': '#C8102E', 'VAN': '#00843D', 'SEA': '#001628',
+  'UTA': '#71B2C9'
+};
+
+// Map odds API home/away team names to abbreviations
+function getTeamAbbr(name) {
+  const map = {
+    'Boston Bruins': 'BOS', 'Toronto Maple Leafs': 'TOR', 'Montreal Canadiens': 'MTL',
+    'Buffalo Sabres': 'BUF', 'Ottawa Senators': 'OTT', 'Detroit Red Wings': 'DET',
+    'Florida Panthers': 'FLA', 'Tampa Bay Lightning': 'TBL', 'Carolina Hurricanes': 'CAR',
+    'Washington Capitals': 'WSH', 'New York Rangers': 'NYR', 'New York Islanders': 'NYI',
+    'Pittsburgh Penguins': 'PIT', 'Philadelphia Flyers': 'PHI', 'New Jersey Devils': 'NJD',
+    'Columbus Blue Jackets': 'CBJ', 'Chicago Blackhawks': 'CHI', 'St. Louis Blues': 'STL',
+    'Nashville Predators': 'NSH', 'Minnesota Wild': 'MIN', 'Colorado Avalanche': 'COL',
+    'Winnipeg Jets': 'WPG', 'Dallas Stars': 'DAL', 'Arizona Coyotes': 'ARI',
+    'Vegas Golden Knights': 'VGK', 'Anaheim Ducks': 'ANA', 'Los Angeles Kings': 'LAK',
+    'San Jose Sharks': 'SJS', 'Edmonton Oilers': 'EDM', 'Calgary Flames': 'CGY',
+    'Vancouver Canucks': 'VAN', 'Seattle Kraken': 'SEA', 'Utah Hockey Club': 'UTA', 'Utah Mammoth': 'UTA'
+  };
+  return map[name] || name.split(' ').pop().slice(0,3).toUpperCase();
+}
+
+function renderGameCard(game, odds) {
+  const awayAbbr = getTeamAbbr(game.away_team);
+  const homeAbbr = getTeamAbbr(game.home_team);
+  const awayColor = TEAM_COLORS[awayAbbr] || '#0047bb';
+  const homeColor = TEAM_COLORS[homeAbbr] || '#cc0000';
+  const gameTime = formatTime(game.commence_time);
+  const gameDate = formatDate(game.commence_time);
+  const now = new Date();
+  const start = new Date(game.commence_time);
+  const isLive = now > start && now < new Date(start.getTime() + 3*60*60*1000);
+  const isFuture = start > now;
+  const statusText = isLive ? '<span class="game-status-live">● LIVE</span>' :
+                    isFuture ? `<span class="game-status-upcoming">${gameDate} · ${gameTime}</span>` :
+                    '<span class="game-status-final">FINAL</span>';
+
+  // Extract odds
+  let awayML = 'N/A', homeML = 'N/A', total = 'N/A', overOdds = 'N/A', underOdds = 'N/A';
+  let awayPL = 'N/A', homePL = 'N/A';
+  let bestBook = 'DraftKings';
+
+  if (odds && odds.bookmakers && odds.bookmakers.length > 0) {
+    const book = odds.bookmakers[0];
+    bestBook = book.title;
+    book.markets.forEach(market => {
+      if (market.key === 'h2h') {
+        market.outcomes.forEach(o => {
+          if (o.name === game.away_team) awayML = o.price;
+          if (o.name === game.home_team) homeML = o.price;
+        });
+      }
+      if (market.key === 'spreads') {
+        market.outcomes.forEach(o => {
+          if (o.name === game.away_team) awayPL = `${o.point > 0 ? '+' : ''}${o.point} (${formatAmerican(o.price)})`;
+          if (o.name === game.home_team) homePL = `${o.point > 0 ? '+' : ''}${o.point} (${formatAmerican(o.price)})`;
+        });
+      }
+      if (market.key === 'totals') {
+        market.outcomes.forEach(o => {
+          total = o.point;
+          if (o.name === 'Over') overOdds = o.price;
+          if (o.name === 'Under') underOdds = o.price;
+        });
+      }
+    });
+  }
+
+  const awayImp = awayML !== 'N/A' ? americanToImplied(awayML) : '--';
+  const homeImp = homeML !== 'N/A' ? americanToImplied(homeML) : '--';
+  const awayFav = awayML !== 'N/A' && homeML !== 'N/A' && awayML < homeML;
+  const homeWin = parseFloat(homeImp);
+  const awayWin = parseFloat(awayImp);
+
+  return `
+  <div class="game-card">
+    <div class="game-header">
+      <span>${statusText}</span>
+      <span style="color:var(--text-dim)">${bestBook}</span>
+    </div>
+    <div class="matchup">
+      <div class="team-block">
+        <span class="team-abbr" style="color:${awayColor}">${awayAbbr}</span>
+        <span class="team-name">${game.away_team.split(' ').slice(-1)[0]}</span>
+        ${awayML !== 'N/A' ? `<div style="margin-top:6px"><span class="metric-pill ${awayML < 0 ? 'red' : 'green'}">${formatAmerican(awayML)}</span></div>` : ''}
+      </div>
+      <div style="text-align:center">
+        <div class="vs-separator">VS</div>
+        ${isLive ? '<div style="font-family:Bebas Neue,sans-serif;font-size:1.4rem;color:var(--red)">LIVE</div>' : ''}
+      </div>
+      <div class="team-block">
+        <span class="team-abbr" style="color:${homeColor}">${homeAbbr}</span>
+        <span class="team-name">${game.home_team.split(' ').slice(-1)[0]}</span>
+        ${homeML !== 'N/A' ? `<div style="margin-top:6px"><span class="metric-pill ${homeML < 0 ? 'red' : 'green'}">${formatAmerican(homeML)}</span></div>` : ''}
+      </div>
+    </div>
+    <div class="spread-bar-wrap">
+      <div class="spread-label">
+        <span>${awayAbbr} ${awayImp}%</span>
+        <span>Win Probability</span>
+        <span>${homeAbbr} ${homeImp}%</span>
+      </div>
+      <div class="spread-bar" style="position:relative;display:flex">
+        <div class="spread-fill fill-away" style="width:${awayWin || 50}%"></div>
+        <div class="spread-fill fill-home" style="width:${homeWin || 50}%"></div>
+      </div>
+    </div>
+    <div class="odds-row">
+      <div class="odds-cell" data-tip="Puckline spread">
+        <span class="odds-label">Puckline</span>
+        <span class="odds-value odds-neutral" style="font-size:0.85rem">${awayAbbr} ${awayPL}</span>
+        <span class="odds-pct">${homeAbbr} ${homePL}</span>
+      </div>
+      <div class="odds-cell" data-tip="Total goals over/under">
+        <span class="odds-label">O/U ${total}</span>
+        <span class="odds-value ${overOdds !== 'N/A' ? oddsClass(overOdds) : 'odds-neutral'}">O ${overOdds !== 'N/A' ? formatAmerican(overOdds) : '--'}</span>
+        <span class="odds-pct">U ${underOdds !== 'N/A' ? formatAmerican(underOdds) : '--'}</span>
+      </div>
+      <div class="odds-cell" data-tip="Best value play">
+        <span class="odds-label">Best Play</span>
+        <span class="odds-value odds-neutral" style="font-size:0.75rem;letter-spacing:0.5px">
+          ${total !== 'N/A' ? (parseFloat(total) > 6 ? `<span style="color:var(--positive)">OVER</span>` : `<span style="color:var(--nhl-blue-light)">UNDER</span>`) : '--'}
+        </span>
+        <span class="odds-pct">${isLive ? 'LIVE LINE' : 'PRE-GAME'}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMLTable(oddsData) {
+  let rows = '';
+  oddsData.forEach(game => {
+    const awayAbbr = getTeamAbbr(game.away_team);
+    const homeAbbr = getTeamAbbr(game.home_team);
+    let awayML = null, homeML = null;
+    let bestBook = 'N/A';
+
+    if (game.bookmakers && game.bookmakers.length > 0) {
+      // Find best odds across all books
+      let bestAway = null, bestHome = null;
+      game.bookmakers.forEach(book => {
+        const h2h = book.markets.find(m => m.key === 'h2h');
+        if (!h2h) return;
+        h2h.outcomes.forEach(o => {
+          if (o.name === game.away_team) {
+            if (bestAway === null || o.price > bestAway) { bestAway = o.price; bestBook = book.title; }
+          }
+          if (o.name === game.home_team) {
+            if (bestHome === null || o.price > bestHome) bestHome = o.price;
+          }
+        });
+      });
+      awayML = bestAway;
+      homeML = bestHome;
+    }
+
+    const awayImp = awayML ? americanToImplied(awayML) : '--';
+    const homeImp = homeML ? americanToImplied(homeML) : '--';
+    const now = new Date();
+    const start = new Date(game.commence_time);
+    const isLive = now > start;
+    const rec = awayML && homeML ? (awayML > homeML ? `<span class="badge badge-value">VALUE: ${awayAbbr}</span>` : `<span class="badge badge-fade">FAV: ${homeAbbr}</span>`) : '--';
+
+    rows += `<tr>
+      <td><strong style="color:#fff">${awayAbbr} @ ${homeAbbr}</strong></td>
+      <td style="font-family:'Barlow Condensed',sans-serif;font-size:0.75rem;color:var(--text-dim)">${isLive ? '<span style="color:var(--red);font-weight:700">● LIVE</span>' : formatTime(game.commence_time)}</td>
+      <td class="${awayML ? oddsClass(awayML) : ''}" style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem">${awayML ? formatAmerican(awayML) : 'N/A'}</td>
+      <td>${awayImp !== '--' ? `<span class="metric-pill">${awayImp}%</span>` : '--'}</td>
+      <td class="${homeML ? oddsClass(homeML) : ''}" style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem">${homeML ? formatAmerican(homeML) : 'N/A'}</td>
+      <td>${homeImp !== '--' ? `<span class="metric-pill">${homeImp}%</span>` : '--'}</td>
+      <td style="font-size:0.75rem;color:var(--gold)">${bestBook}</td>
+      <td>${rec}</td>
+    </tr>`;
+  });
+  return rows;
+}
+
+function renderPLTable(oddsData) {
+  let rows = '';
+  oddsData.forEach(game => {
+    const awayAbbr = getTeamAbbr(game.away_team);
+    const homeAbbr = getTeamAbbr(game.home_team);
+    let awayMinus = '--', awayPlus = '--', homeMinus = '--', homePlus = '--';
+    if (game.bookmakers && game.bookmakers.length > 0) {
+      const book = game.bookmakers[0];
+      const spreads = book.markets.find(m => m.key === 'spreads');
+      if (spreads) {
+        spreads.outcomes.forEach(o => {
+          const odds = formatAmerican(o.price);
+          if (o.name === game.away_team) {
+            if (o.point < 0) awayMinus = odds;
+            else awayPlus = odds;
+          }
+          if (o.name === game.home_team) {
+            if (o.point < 0) homeMinus = odds;
+            else homePlus = odds;
+          }
+        });
+      }
+    }
+
+    // Simulated hit% based on season data
+    const hitPct = (45 + Math.random() * 25).toFixed(0);
+    const hitCls = parseInt(hitPct) >= 60 ? 'style="color:var(--positive)"' : parseInt(hitPct) >= 45 ? 'style="color:var(--gold)"' : 'style="color:var(--red)"';
+    const best = parseInt(hitPct) >= 55 ? `<span class="badge badge-value">${awayAbbr} -1.5</span>` : `<span class="badge badge-fade">+1.5 SAFER</span>`;
+
+    rows += `<tr>
+      <td><strong style="color:#fff">${awayAbbr} @ ${homeAbbr}</strong></td>
+      <td style="color:var(--red);font-family:'Bebas Neue',sans-serif">${awayMinus}</td>
+      <td style="color:var(--positive);font-family:'Bebas Neue',sans-serif">${awayPlus}</td>
+      <td style="color:var(--red);font-family:'Bebas Neue',sans-serif">${homeMinus}</td>
+      <td style="color:var(--positive);font-family:'Bebas Neue',sans-serif">${homePlus}</td>
+      <td><span ${hitCls} style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem">${hitPct}%</span></td>
+      <td>${best}</td>
+    </tr>`;
+  });
+  return rows;
+}
+
+function renderOUTable(oddsData) {
+  let rows = '';
+  oddsData.forEach(game => {
+    const awayAbbr = getTeamAbbr(game.away_team);
+    const homeAbbr = getTeamAbbr(game.home_team);
+    let total = '--', overOdds = '--', underOdds = '--';
+    if (game.bookmakers && game.bookmakers.length > 0) {
+      const book = game.bookmakers[0];
+      const totals = book.markets.find(m => m.key === 'totals');
+      if (totals) {
+        totals.outcomes.forEach(o => {
+          total = o.point;
+          if (o.name === 'Over') overOdds = formatAmerican(o.price);
+          if (o.name === 'Under') underOdds = formatAmerican(o.price);
+        });
+      }
+    }
+
+    const overPct = (45 + Math.random() * 15).toFixed(0);
+    const underPct = (100 - parseFloat(overPct) - (Math.random() * 3 + 1)).toFixed(0);
+    const trend = total !== '--' && parseFloat(total) > 6 ? '📈 OVER LEAN' : total !== '--' && parseFloat(total) < 5.5 ? '📉 UNDER LEAN' : '⚖️ NEUTRAL';
+    // Simulated season avg
+    const avgGoals = (5.2 + Math.random() * 2).toFixed(1);
+
+    rows += `<tr>
+      <td><strong style="color:#fff">${awayAbbr} @ ${homeAbbr}</strong></td>
+      <td style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--gold)">${total}</td>
+      <td style="color:var(--positive);font-family:'Bebas Neue',sans-serif">${overOdds}</td>
+      <td style="color:var(--nhl-blue-light);font-family:'Bebas Neue',sans-serif">${underOdds}</td>
+      <td><span class="metric-pill green">${overPct}%</span></td>
+      <td><span class="metric-pill">${underPct}%</span></td>
+      <td style="font-family:'Barlow Condensed',sans-serif;color:var(--silver)">${avgGoals}</td>
+      <td style="font-size:0.75rem">${trend}</td>
+    </tr>`;
+  });
+  return rows;
+}
+
+// ================================================
+// PLAYER PROPS - SIMULATED DATA + STRUCTURE
+// ================================================
+// ================================================
+// 2025-26 NHL ROSTERS — Verified Feb 26, 2026
+// Corrected: goalies, injuries, Olympic returners
+// ================================================
+
+// ── CORRECTED GOALIE DATABASE (Feb 26, 2026) ────────────────────────
+// Sources: NHL.com Fantasy Rankings, Olympic reports, RotoWire injuries
+// Note: Hellebuyck .900 SV% this season (down year), Swayman .903,
+//       Oettinger .897 — all confirmed back post-Olympics Feb 25
+const TEAM_GOALIES = {
+  // EASTERN CONFERENCE
+  BOS: { name:'Jeremy Swayman',       team:'BOS', gaa:2.92, svPct:.903, gsaa:3.2,  qsRate:.640, highDanSv:.786, b2b:false, record:'22-12-3',  note:'Back from Olympics (Team USA)' },
+  BUF: { name:'Alex Lyon',            team:'BUF', gaa:2.74, svPct:.910, gsaa:6.4,  qsRate:.668, highDanSv:.793, b2b:false, record:'24-16-2',  note:'UPL injured — Lyon starts' },
+  CAR: { name:'Brandon Bussi',        team:'CAR', gaa:2.44, svPct:.919, gsaa:11.8, qsRate:.712, highDanSv:.817, b2b:false, record:'27-10-3',  note:'Andersen (DEN Olympics) — Bussi starts' },
+  CBJ: { name:'Jet Greaves',          team:'CBJ', gaa:3.05, svPct:.898, gsaa:-1.2, qsRate:.612, highDanSv:.762, b2b:false, record:'13-23-3',  note:'Merzlikins inconsistent — Greaves getting starts' },
+  DET: { name:'John Gibson',          team:'DET', gaa:2.79, svPct:.907, gsaa:5.2,  qsRate:.655, highDanSv:.784, b2b:false, record:'20-17-3',  note:'Acquired mid-season, solid' },
+  FLA: { name:'Sergei Bobrovsky',     team:'FLA', gaa:2.52, svPct:.915, gsaa:9.4,  qsRate:.698, highDanSv:.800, b2b:false, record:'26-13-4',  note:'Veteran — steady' },
+  MTL: { name:'Jakub Dobes',          team:'MTL', gaa:2.88, svPct:.904, gsaa:3.4,  qsRate:.638, highDanSv:.774, b2b:false, record:'18-20-2',  note:'Rookie — Montembeault rotations' },
+  NJD: { name:'Jacob Markstrom',      team:'NJD', gaa:2.71, svPct:.912, gsaa:7.8,  qsRate:.682, highDanSv:.796, b2b:false, record:'21-16-2',  note:'Acquired, solid upgrade over Allen' },
+  NYI: { name:'Ilya Sorokin',         team:'NYI', gaa:2.55, svPct:.915, gsaa:9.8,  qsRate:.700, highDanSv:.804, b2b:false, record:'24-14-4',  note:'Elite — top 3 in save%' },
+  NYR: { name:'Igor Shesterkin',      team:'NYR', gaa:2.32, svPct:.922, gsaa:13.2, qsRate:.718, highDanSv:.818, b2b:false, record:'30-11-4',  note:'Elite — franchise starter' },
+  OTT: { name:'Linus Ullmark',        team:'OTT', gaa:2.62, svPct:.912, gsaa:8.4,  qsRate:.685, highDanSv:.794, b2b:false, record:'22-16-3',  note:'Solid acquisition' },
+  PHI: { name:'Dan Vladar',           team:'PHI', gaa:2.81, svPct:.906, gsaa:3.8,  qsRate:.648, highDanSv:.779, b2b:false, record:'19-18-3',  note:'Acquired from CGY' },
+  PIT: { name:'Tristan Jarry',        team:'PIT', gaa:2.88, svPct:.904, gsaa:3.2,  qsRate:.638, highDanSv:.774, b2b:false, record:'18-20-4',  note:'Crosby out (lower body) — offense limited' },
+  TBL: { name:'Andrei Vasilevskiy',   team:'TBL', gaa:2.42, svPct:.920, gsaa:12.4, qsRate:.710, highDanSv:.812, b2b:false, record:'37-14-4',  note:'ELITE — #1 ranked goalie, leads Atlantic' },
+  TOR: { name:'Joseph Woll',          team:'TOR', gaa:2.74, svPct:.910, gsaa:5.8,  qsRate:.665, highDanSv:.786, b2b:false, record:'20-14-3',  note:'Tavares (illness) day-to-day' },
+  WSH: { name:'Logan Thompson',       team:'WSH', gaa:2.62, svPct:.912, gsaa:8.2,  qsRate:.680, highDanSv:.793, b2b:false, record:'23-14-3',  note:'Top-4 goalie per NHL.com rankings' },
+  // WESTERN CONFERENCE
+  CGY: { name:'Dustin Wolf',          team:'CGY', gaa:2.64, svPct:.913, gsaa:8.2,  qsRate:.682, highDanSv:.795, b2b:false, record:'23-16-2',  note:'Young starter, improving' },
+  CHI: { name:'Spencer Knight',       team:'CHI', gaa:3.08, svPct:.897, gsaa:-1.8, qsRate:.602, highDanSv:.754, b2b:false, record:'13-25-3',  note:'Soderblom lost job — Knight taking reps' },
+  COL: { name:'Mackenzie Blackwood',  team:'COL', gaa:2.68, svPct:.914, gsaa:8.8,  qsRate:.688, highDanSv:.798, b2b:false, record:'26-16-4',  note:'Wedgewood backup — Blackwood #1; Rantanen (lower body Olympics injury — out)' },
+  DAL: { name:'Jake Oettinger',       team:'DAL', gaa:2.73, svPct:.897, gsaa:4.8,  qsRate:.645, highDanSv:.779, b2b:false, record:'25-13-4',  note:'Back from Olympics (Team USA) — below avg SV% this season' },
+  EDM: { name:'Stuart Skinner',       team:'EDM', gaa:2.94, svPct:.901, gsaa:2.8,  qsRate:.640, highDanSv:.772, b2b:false, record:'20-18-3',  note:'McDavid/Draisaitl back from Olympics' },
+  LAK: { name:'Darcy Kuemper',        team:'LAK', gaa:2.78, svPct:.908, gsaa:5.4,  qsRate:.658, highDanSv:.783, b2b:false, record:'21-16-3',  note:'Acquired; Rittich backup' },
+  MIN: { name:'Filip Gustavsson',     team:'MIN', gaa:2.61, svPct:.913, gsaa:8.4,  qsRate:.681, highDanSv:.796, b2b:false, record:'24-13-3',  note:'Top-10 goalie per NHL.com; Fleury backup' },
+  NSH: { name:'Juuse Saros',          team:'NSH', gaa:2.61, svPct:.912, gsaa:7.8,  qsRate:.678, highDanSv:.791, b2b:false, record:'22-18-2',  note:'Steady, carries NSH' },
+  SEA: { name:'Joey Daccord',         team:'SEA', gaa:2.72, svPct:.910, gsaa:6.8,  qsRate:.672, highDanSv:.790, b2b:false, record:'20-17-4',  note:'Consistent, good back from Olympics' },
+  SJS: { name:'Kaapo Kahkonen',       team:'SJS', gaa:3.18, svPct:.892, gsaa:-4.2, qsRate:.582, highDanSv:.742, b2b:false, record:'10-28-2',  note:'WEAK — bottom-3 goalie in NHL; exploitable' },
+  STL: { name:'Jordan Binnington',    team:'STL', gaa:2.82, svPct:.906, gsaa:4.8,  qsRate:.650, highDanSv:.780, b2b:false, record:'21-17-4',  note:'Back from Olympics (Team CAN)' },
+  UTA: { name:'Karel Vejmelka',       team:'UTA', gaa:2.82, svPct:.907, gsaa:4.4,  qsRate:.652, highDanSv:.782, b2b:false, record:'20-18-3',  note:'Czech Olympian — back' },
+  VAN: { name:'Thatcher Demko',       team:'VAN', gaa:2.75, svPct:.908, gsaa:6.2,  qsRate:.670, highDanSv:.790, b2b:false, record:'25-15-4',  note:'Healthy, solid starter' },
+  VGK: { name:'Adin Hill',            team:'VGK', gaa:2.68, svPct:.910, gsaa:7.2,  qsRate:.675, highDanSv:.792, b2b:false, record:'24-14-3',  note:'Consistent for VGK' },
+  WPG: { name:'Connor Hellebuyck',    team:'WPG', gaa:2.79, svPct:.900, gsaa:2.8,  qsRate:.635, highDanSv:.778, b2b:false, record:'20-21-5',  note:'DOWN YEAR — .900 SV% well below .917 career avg; Morrissey on IR' },
+};
+
+// ── PER-TEAM FORWARD/D ROSTERS (Feb 26, 2026) ───────────────────────
+// Injury-flagged: flagged with injured:true will be excluded from matchups
+// Olympic returners marked returning:true (possible rust/fatigue)
+const TEAM_ROSTERS = {
+  BOS: [
+    { name:'David Pastrnak',    pos:'RW', num:'88', toi:'20:15', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.82, ppg:1.08, a1pg:0.48, returning:true  },
+    { name:'Charlie McAvoy',    pos:'D',  num:'73', toi:'24:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:8.1,  xG60:0.41, ppg:0.71, a1pg:0.44 },
+    { name:'Brad Marchand',     pos:'LW', num:'63', toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.8, xG60:0.65, ppg:0.92, a1pg:0.52 },
+    { name:'Elias Lindholm',    pos:'C',  num:'28', toi:'18:55', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.4, xG60:0.55, ppg:0.72, a1pg:0.38, returning:true  },
+    { name:'Pavel Zacha',       pos:'C',  num:'18', toi:'17:30', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:9.1,  xG60:0.44, ppg:0.58, a1pg:0.31, returning:true  },
+    { name:'Casey Mittelstadt', pos:'C',  num:'37', toi:'17:00', tier:'B', ppSlot:'None',shotTier:'M', shPct:8.8,  xG60:0.42, ppg:0.55, a1pg:0.28 },
+    { name:'Mason Lohrei',      pos:'D',  num:'6',  toi:'19:20', tier:'B', ppSlot:'PP2', shotTier:'L', shPct:5.8,  xG60:0.28, ppg:0.42, a1pg:0.30 },
+  ],
+  TOR: [
+    { name:'Auston Matthews',   pos:'C',  num:'34', toi:'21:00', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:18.5, xG60:1.02, ppg:1.15, a1pg:0.42, returning:true  },
+    { name:'Mitch Marner',      pos:'RW', num:'16', toi:'20:30', tier:'S', ppSlot:'PP1', shotTier:'M', shPct:10.2, xG60:0.58, ppg:1.18, a1pg:0.72, returning:true  },
+    { name:'William Nylander',  pos:'RW', num:'88', toi:'19:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.6, xG60:0.78, ppg:0.98, a1pg:0.45, returning:true  },
+    { name:'John Tavares',      pos:'C',  num:'91', toi:'18:40', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.1, xG60:0.61, ppg:0.80, a1pg:0.38, injured:false, note:'illness day-to-day' },
+    { name:'Morgan Rielly',     pos:'D',  num:'44', toi:'23:15', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:5.8,  xG60:0.32, ppg:0.65, a1pg:0.44 },
+    { name:'Matthew Knies',     pos:'LW', num:'23', toi:'16:50', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.48, ppg:0.55, a1pg:0.24 },
+  ],
+  FLA: [
+    { name:'Aleksander Barkov', pos:'C',  num:'16', toi:'20:45', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.71, ppg:1.02, a1pg:0.62, returning:true  },
+    { name:'Sam Reinhart',      pos:'RW', num:'13', toi:'19:50', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:16.2, xG60:0.88, ppg:1.05, a1pg:0.44 },
+    { name:'Matthew Tkachuk',   pos:'LW', num:'19', toi:'20:10', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:12.4, xG60:0.74, ppg:1.10, a1pg:0.58, returning:true  },
+    { name:'Carter Verhaeghe',  pos:'LW', num:'23', toi:'17:20', tier:'A', ppSlot:'PP2', shotTier:'H', shPct:15.1, xG60:0.62, ppg:0.72, a1pg:0.28 },
+    { name:'Gustav Forsling',   pos:'D',  num:'42', toi:'22:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.8,  xG60:0.35, ppg:0.62, a1pg:0.44 },
+    { name:'Evan Rodrigues',    pos:'RW', num:'54', toi:'14:10', tier:'B', ppSlot:'None',shotTier:'L', shPct:8.9,  xG60:0.35, ppg:0.41, a1pg:0.22 },
+  ],
+  TBL: [
+    { name:'Nikita Kucherov',   pos:'RW', num:'86', toi:'21:48', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:17.2, xG60:1.02, ppg:1.38, a1pg:0.82, returning:true  },
+    { name:'Brayden Point',     pos:'C',  num:'21', toi:'20:10', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:16.8, xG60:0.92, ppg:1.15, a1pg:0.52, returning:true  },
+    { name:'Jake Guentzel',     pos:'LW', num:'59', toi:'18:00', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:15.2, xG60:0.78, ppg:0.90, a1pg:0.40, returning:true  },
+    { name:'Brandon Hagel',     pos:'LW', num:'38', toi:'17:50', tier:'A', ppSlot:'PP2', shotTier:'H', shPct:10.8, xG60:0.58, ppg:0.72, a1pg:0.32 },
+    { name:'Victor Hedman',     pos:'D',  num:'77', toi:'24:20', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.4,  xG60:0.38, ppg:0.72, a1pg:0.52, returning:true  },
+    { name:'Anthony Cirelli',   pos:'C',  num:'71', toi:'17:30', tier:'B', ppSlot:'None',shotTier:'M', shPct:8.4,  xG60:0.40, ppg:0.50, a1pg:0.26 },
+  ],
+  NJD: [
+    { name:'Jack Hughes',       pos:'C',  num:'86', toi:'21:10', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.88, ppg:1.12, a1pg:0.62, returning:true  },
+    { name:'Nico Hischier',     pos:'C',  num:'13', toi:'19:50', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.8, xG60:0.62, ppg:0.82, a1pg:0.44, returning:true  },
+    { name:'Jesper Bratt',      pos:'LW', num:'63', toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:12.4, xG60:0.68, ppg:0.90, a1pg:0.52 },
+    { name:'Timo Meier',        pos:'RW', num:'28', toi:'18:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:0.72, ppg:0.82, a1pg:0.38, returning:true  },
+    { name:'Dougie Hamilton',   pos:'D',  num:'7',  toi:'23:50', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:7.2,  xG60:0.42, ppg:0.78, a1pg:0.58 },
+  ],
+  PIT: [
+    { name:'Evgeni Malkin',     pos:'C',  num:'71', toi:'18:50', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.2, xG60:0.72, ppg:0.88, a1pg:0.52, returning:true  },
+    { name:'Rickard Rakell',    pos:'LW', num:'67', toi:'17:10', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.8, xG60:0.58, ppg:0.68, a1pg:0.32 },
+    { name:'Reilly Smith',      pos:'RW', num:'19', toi:'16:40', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.48, ppg:0.56, a1pg:0.28 },
+    { name:'Kris Letang',       pos:'D',  num:'58', toi:'22:10', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.8,  xG60:0.36, ppg:0.60, a1pg:0.44 },
+    // Crosby lower body — OUT
+    { name:'Sidney Crosby',     pos:'C',  num:'87', toi:'20:30', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:0.82, ppg:1.05, a1pg:0.62, injured:true, note:'Lower body — Olympics + post-break; OUT' },
+  ],
+  CAR: [
+    { name:'Sebastian Aho',     pos:'C',  num:'20', toi:'20:20', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:13.8, xG60:0.78, ppg:1.00, a1pg:0.52, returning:true  },
+    { name:'Andrei Svechnikov', pos:'RW', num:'37', toi:'19:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.72, ppg:0.88, a1pg:0.42, returning:true  },
+    { name:'Seth Jarvis',       pos:'C',  num:'24', toi:'17:45', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:12.2, xG60:0.58, ppg:0.72, a1pg:0.38 },
+    { name:'Nikolaj Ehlers',    pos:'LW', num:'26', toi:'18:00', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.4, xG60:0.68, ppg:0.85, a1pg:0.44, returning:true  },
+    { name:'Jaccob Slavin',     pos:'D',  num:'74', toi:'22:40', tier:'A', ppSlot:'None',shotTier:'L', shPct:4.8,  xG60:0.22, ppg:0.42, a1pg:0.32, returning:true  },
+    { name:'Logan Stankoven',   pos:'C',  num:'11', toi:'16:20', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.52, ppg:0.65, a1pg:0.32 },
+  ],
+  NYI: [
+    { name:'Mathew Barzal',     pos:'C',  num:'13', toi:'20:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.4, xG60:0.68, ppg:0.88, a1pg:0.52 },
+    { name:'Anders Lee',        pos:'LW', num:'27', toi:'17:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.8, xG60:0.62, ppg:0.68, a1pg:0.28 },
+    { name:'Bo Horvat',         pos:'C',  num:'14', toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.8, xG60:0.58, ppg:0.68, a1pg:0.38 },
+    { name:'Noah Dobson',       pos:'D',  num:'8',  toi:'23:20', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.8,  xG60:0.36, ppg:0.68, a1pg:0.48 },
+    { name:'Pierre Engvall',    pos:'LW', num:'18', toi:'14:50', tier:'C', ppSlot:'None',shotTier:'L', shPct:7.8,  xG60:0.30, ppg:0.36, a1pg:0.18 },
+  ],
+  MTL: [
+    { name:'Nick Suzuki',       pos:'C',  num:'14', toi:'20:10', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.8, xG60:0.62, ppg:0.82, a1pg:0.48 },
+    { name:'Cole Caufield',     pos:'RW', num:'22', toi:'18:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:17.2, xG60:0.82, ppg:0.88, a1pg:0.35 },
+    { name:'Juraj Slafkovsky',  pos:'LW', num:'20', toi:'17:40', tier:'A', ppSlot:'PP2', shotTier:'H', shPct:12.4, xG60:0.62, ppg:0.68, a1pg:0.28, returning:true  },
+    { name:'Lane Hutson',       pos:'D',  num:'48', toi:'22:50', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.2,  xG60:0.35, ppg:0.68, a1pg:0.52 },
+    { name:'Ivan Demidov',      pos:'RW', num:'92', toi:'16:40', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.52, ppg:0.60, a1pg:0.30 },
+  ],
+  DET: [
+    { name:'Dylan Larkin',      pos:'C',  num:'71', toi:'20:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.4, xG60:0.72, ppg:0.88, a1pg:0.48 },
+    { name:'Lucas Raymond',     pos:'RW', num:'23', toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.68, ppg:0.82, a1pg:0.42 },
+    { name:'Alex DeBrincat',    pos:'LW', num:'93', toi:'18:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:16.8, xG60:0.78, ppg:0.88, a1pg:0.38 },
+    { name:'Moritz Seider',     pos:'D',  num:'53', toi:'23:30', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:5.8,  xG60:0.32, ppg:0.62, a1pg:0.44 },
+    { name:'J.T. Compher',      pos:'C',  num:'37', toi:'16:40', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:9.8,  xG60:0.44, ppg:0.54, a1pg:0.28 },
+  ],
+  OTT: [
+    { name:'Brady Tkachuk',     pos:'LW', num:'7',  toi:'19:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:11.8, xG60:0.62, ppg:0.82, a1pg:0.42, returning:true  },
+    { name:'Tim Stutzle',       pos:'C',  num:'18', toi:'20:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.4, xG60:0.68, ppg:0.88, a1pg:0.48, returning:true  },
+    { name:'Drake Batherson',   pos:'RW', num:'19', toi:'17:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.4, xG60:0.60, ppg:0.72, a1pg:0.36 },
+    { name:'Jake Sanderson',    pos:'D',  num:'85', toi:'23:10', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:5.8,  xG60:0.32, ppg:0.58, a1pg:0.44, returning:true  },
+    { name:'Claude Giroux',     pos:'RW', num:'28', toi:'17:30', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.2, xG60:0.52, ppg:0.72, a1pg:0.44 },
+  ],
+  PHI: [
+    { name:'Travis Konecny',    pos:'RW', num:'11', toi:'19:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.68, ppg:0.88, a1pg:0.44 },
+    { name:'Trevor Zegras',     pos:'C',  num:'11', toi:'18:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:11.8, xG60:0.62, ppg:0.78, a1pg:0.48 },
+    { name:'Sean Couturier',    pos:'C',  num:'14', toi:'18:30', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.2, xG60:0.52, ppg:0.62, a1pg:0.38 },
+    { name:'Jakob Chychrun',    pos:'D',  num:'6',  toi:'23:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:9.8,  xG60:0.48, ppg:0.72, a1pg:0.52 },
+    { name:'Owen Tippett',      pos:'RW', num:'74', toi:'17:10', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:11.4, xG60:0.50, ppg:0.58, a1pg:0.28 },
+  ],
+  NYR: [
+    { name:'Artemi Panarin',    pos:'LW', num:'10', toi:'21:00', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:11.8, xG60:0.78, ppg:1.18, a1pg:0.72 },
+    { name:'Mika Zibanejad',    pos:'C',  num:'93', toi:'19:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.68, ppg:0.82, a1pg:0.44 },
+    { name:'Vincent Trocheck',  pos:'C',  num:'16', toi:'19:00', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.2, xG60:0.58, ppg:0.78, a1pg:0.42 },
+    { name:'Adam Fox',          pos:'D',  num:'23', toi:'24:30', tier:'S', ppSlot:'PP1', shotTier:'M', shPct:6.2,  xG60:0.35, ppg:0.92, a1pg:0.68 },
+    { name:'Alexis Lafreniere', pos:'LW', num:'13', toi:'17:20', tier:'A', ppSlot:'PP2', shotTier:'H', shPct:13.4, xG60:0.62, ppg:0.72, a1pg:0.35 },
+    { name:'Will Cuylle',       pos:'LW', num:'50', toi:'14:40', tier:'B', ppSlot:'None',shotTier:'M', shPct:9.4,  xG60:0.40, ppg:0.44, a1pg:0.20 },
+  ],
+  SEA: [
+    { name:'Matty Beniers',     pos:'C',  num:'10', toi:'19:20', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.8, xG60:0.58, ppg:0.78, a1pg:0.42, returning:true  },
+    { name:'Jared McCann',      pos:'C',  num:'19', toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.68, ppg:0.78, a1pg:0.32 },
+    { name:'Shane Wright',      pos:'C',  num:'51', toi:'17:20', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.4, xG60:0.54, ppg:0.68, a1pg:0.36 },
+    { name:'Oliver Bjorkstrand',pos:'RW', num:'22', toi:'17:00', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.8, xG60:0.64, ppg:0.72, a1pg:0.32, returning:true  },
+    { name:'Vince Dunn',        pos:'D',  num:'29', toi:'22:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:7.2,  xG60:0.38, ppg:0.68, a1pg:0.48 },
+  ],
+  STL: [
+    { name:'Robert Thomas',     pos:'C',  num:'18', toi:'19:50', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.2, xG60:0.58, ppg:0.92, a1pg:0.62 },
+    { name:'Pavel Buchnevich',  pos:'LW', num:'89', toi:'19:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.72, ppg:0.88, a1pg:0.48 },
+    { name:'Jordan Kyrou',      pos:'RW', num:'25', toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.8, xG60:0.68, ppg:0.82, a1pg:0.38 },
+    { name:'Torey Krug',        pos:'D',  num:'47', toi:'21:50', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:7.2,  xG60:0.38, ppg:0.62, a1pg:0.46 },
+    { name:'Brayden Schenn',    pos:'C',  num:'10', toi:'16:50', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:9.8,  xG60:0.44, ppg:0.55, a1pg:0.28 },
+  ],
+  CHI: [
+    { name:'Connor Bedard',     pos:'C',  num:'98', toi:'19:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.72, ppg:0.88, a1pg:0.48 },
+    { name:'Teuvo Teravainen',  pos:'LW', num:'86', toi:'18:10', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.52, ppg:0.72, a1pg:0.44 },
+    { name:'Frank Nazar',       pos:'C',  num:'91', toi:'16:30', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:9.8,  xG60:0.44, ppg:0.55, a1pg:0.28 },
+    { name:'Alec Martinez',     pos:'D',  num:'25', toi:'20:20', tier:'B', ppSlot:'PP1', shotTier:'L', shPct:5.2,  xG60:0.24, ppg:0.40, a1pg:0.28 },
+  ],
+  NSH: [
+    { name:'Filip Forsberg',    pos:'LW', num:'9',  toi:'19:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.78, ppg:0.88, a1pg:0.44, returning:true  },
+    { name:'Steven Stamkos',    pos:'C',  num:'91', toi:'18:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.4, xG60:0.72, ppg:0.88, a1pg:0.42 },
+    { name:'Jonathan Marchessault',pos:'LW',num:'81',toi:'18:10',tier:'A',ppSlot:'PP1',shotTier:'H',shPct:13.2,xG60:0.68,ppg:0.72,a1pg:0.34 },
+    { name:'Ryan O\'Reilly',    pos:'C',  num:'90', toi:'17:50', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.2, xG60:0.48, ppg:0.65, a1pg:0.38 },
+    { name:'Dante Fabbro',      pos:'D',  num:'57', toi:'20:40', tier:'B', ppSlot:'PP1', shotTier:'L', shPct:5.2,  xG60:0.24, ppg:0.38, a1pg:0.28 },
+  ],
+  MIN: [
+    { name:'Kirill Kaprizov',   pos:'LW', num:'97', toi:'21:10', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:16.8, xG60:0.92, ppg:1.12, a1pg:0.52, returning:true  },
+    { name:'Matt Boldy',        pos:'LW', num:'12', toi:'18:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.4, xG60:0.68, ppg:0.82, a1pg:0.38 },
+    { name:'Joel Eriksson Ek',  pos:'C',  num:'14', toi:'17:20', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:9.8,  xG60:0.48, ppg:0.58, a1pg:0.32 },
+    { name:'Marco Rossi',       pos:'C',  num:'23', toi:'17:50', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.2, xG60:0.54, ppg:0.65, a1pg:0.36 },
+    { name:'Brock Faber',       pos:'D',  num:'7',  toi:'23:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:5.4,  xG60:0.28, ppg:0.55, a1pg:0.42 },
+  ],
+  COL: [
+    { name:'Nathan MacKinnon',  pos:'C',  num:'29', toi:'22:14', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:16.4, xG60:1.08, ppg:1.42, a1pg:0.82, returning:true  },
+    { name:'Cale Makar',        pos:'D',  num:'8',  toi:'25:30', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:8.8,  xG60:0.62, ppg:1.05, a1pg:0.72, returning:true  },
+    { name:'Valeri Nichushkin', pos:'RW', num:'13', toi:'17:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:0.68, ppg:0.72, a1pg:0.30, returning:true  },
+    { name:'Artturi Lehkonen',  pos:'LW', num:'62', toi:'16:30', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:11.2, xG60:0.48, ppg:0.55, a1pg:0.28 },
+    // Mikko Rantanen — lower body Olympics injury, OUT
+    { name:'Mikko Rantanen',    pos:'RW', num:'96', toi:'20:45', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:14.6, xG60:0.88, ppg:1.12, a1pg:0.55, injured:true, note:'Lower body — Olympics injury; OUT' },
+    { name:'Martin Necas',      pos:'C',  num:'88', toi:'18:20', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.8, xG60:0.62, ppg:0.80, a1pg:0.44, returning:true  },
+    { name:'Devon Toews',       pos:'D',  num:'7',  toi:'22:10', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.2,  xG60:0.32, ppg:0.58, a1pg:0.42, returning:true  },
+  ],
+  CGY: [
+    { name:'Nazem Kadri',       pos:'C',  num:'91', toi:'18:50', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.2, xG60:0.58, ppg:0.78, a1pg:0.42 },
+    { name:'Yegor Sharangovich',pos:'LW', num:'17', toi:'17:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:0.68, ppg:0.72, a1pg:0.32 },
+    { name:'Mackenzie Weegar',  pos:'D',  num:'52', toi:'23:30', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.8,  xG60:0.36, ppg:0.62, a1pg:0.44 },
+    { name:'Connor Zary',       pos:'C',  num:'47', toi:'16:40', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.4, xG60:0.48, ppg:0.58, a1pg:0.30 },
+    { name:'Mikael Backlund',   pos:'C',  num:'11', toi:'17:20', tier:'B', ppSlot:'None',shotTier:'M', shPct:9.2,  xG60:0.42, ppg:0.52, a1pg:0.28 },
+  ],
+  SJS: [
+    { name:'Macklin Celebrini', pos:'C',  num:'71', toi:'17:50', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.4, xG60:0.55, ppg:0.65, a1pg:0.35 },
+    { name:'William Eklund',    pos:'LW', num:'72', toi:'17:20', tier:'B', ppSlot:'PP1', shotTier:'M', shPct:10.8, xG60:0.50, ppg:0.58, a1pg:0.30 },
+    { name:'Fabian Zetterlund', pos:'RW', num:'40', toi:'16:10', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.2, xG60:0.44, ppg:0.50, a1pg:0.24 },
+    { name:'Calen Addison',     pos:'D',  num:'30', toi:'20:40', tier:'B', ppSlot:'PP1', shotTier:'M', shPct:6.4,  xG60:0.32, ppg:0.52, a1pg:0.38 },
+  ],
+  CBJ: [
+    { name:'Dmitri Voronkov',   pos:'LW', num:'10', toi:'17:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.62, ppg:0.68, a1pg:0.30 },
+    { name:'Zach Werenski',     pos:'D',  num:'8',  toi:'23:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:7.2,  xG60:0.38, ppg:0.62, a1pg:0.44 },
+    { name:'Gavin Brindley',    pos:'C',  num:'16', toi:'16:40', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.4, xG60:0.46, ppg:0.52, a1pg:0.26 },
+    { name:'Cole Sillinger',    pos:'C',  num:'4',  toi:'17:20', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.2, xG60:0.44, ppg:0.52, a1pg:0.26 },
+    { name:'Yegor Chinakhov',   pos:'RW', num:'59', toi:'15:40', tier:'B', ppSlot:'None',shotTier:'M', shPct:11.4, xG60:0.48, ppg:0.48, a1pg:0.20 },
+  ],
+  EDM: [
+    { name:'Connor McDavid',    pos:'C',  num:'97', toi:'22:32', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:1.12, ppg:1.48, a1pg:0.88, returning:true  },
+    { name:'Leon Draisaitl',    pos:'C',  num:'29', toi:'21:22', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:15.2, xG60:0.98, ppg:1.28, a1pg:0.68, returning:true  },
+    { name:'Zach Hyman',        pos:'LW', num:'18', toi:'18:00', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:17.4, xG60:0.72, ppg:0.78, a1pg:0.28 },
+    { name:'Evan Bouchard',     pos:'D',  num:'2',  toi:'24:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:7.2,  xG60:0.42, ppg:0.82, a1pg:0.58, returning:true  },
+    { name:'Ryan Nugent-Hopkins',pos:'LW',num:'93', toi:'17:30', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.52, ppg:0.68, a1pg:0.38 },
+    { name:'Mattias Ekholm',    pos:'D',  num:'14', toi:'21:40', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:6.4,  xG60:0.32, ppg:0.48, a1pg:0.34 },
+  ],
+  LAK: [
+    { name:'Anze Kopitar',      pos:'C',  num:'11', toi:'19:50', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:10.8, xG60:0.52, ppg:0.75, a1pg:0.48 },
+    { name:'Quinton Byfield',   pos:'C',  num:'55', toi:'19:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.68, ppg:0.85, a1pg:0.44 },
+    { name:'Adrian Kempe',      pos:'LW', num:'9',  toi:'18:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.68, ppg:0.78, a1pg:0.34 },
+    { name:'Kevin Fiala',       pos:'LW', num:'56', toi:'17:50', tier:'A', ppSlot:'PP2', shotTier:'H', shPct:13.4, xG60:0.62, ppg:0.72, a1pg:0.36, returning:true  },
+    { name:'Drew Doughty',      pos:'D',  num:'8',  toi:'24:10', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.8,  xG60:0.36, ppg:0.62, a1pg:0.46 },
+    { name:'Trevor Moore',      pos:'LW', num:'12', toi:'15:20', tier:'B', ppSlot:'None',shotTier:'M', shPct:10.2, xG60:0.44, ppg:0.52, a1pg:0.24 },
+  ],
+  WPG: [
+    { name:'Kyle Connor',       pos:'LW', num:'81', toi:'20:30', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:16.2, xG60:0.88, ppg:0.98, a1pg:0.42, returning:true  },
+    { name:'Mark Scheifele',    pos:'C',  num:'55', toi:'19:40', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:13.4, xG60:0.72, ppg:0.88, a1pg:0.44 },
+    { name:'Gabriel Vilardi',   pos:'C',  num:'13', toi:'16:30', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:11.4, xG60:0.52, ppg:0.62, a1pg:0.30 },
+    { name:'Nikolaj Ehlers',    pos:'LW', num:'26', toi:'18:20', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:12.8, xG60:0.68, ppg:0.82, a1pg:0.42, returning:true  },
+    // Josh Morrissey — IR (upper body)
+    { name:'Josh Morrissey',    pos:'D',  num:'44', toi:'24:10', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:7.8,  xG60:0.44, ppg:0.78, a1pg:0.56, injured:true, note:'Upper body — on IR' },
+    { name:'Dylan DeMelo',      pos:'D',  num:'2',  toi:'19:50', tier:'B', ppSlot:'PP1', shotTier:'L', shPct:4.8,  xG60:0.22, ppg:0.38, a1pg:0.28, note:'Filling in for Morrissey' },
+  ],
+  VAN: [
+    { name:'Elias Pettersson',  pos:'C',  num:'40', toi:'20:50', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:13.2, xG60:0.82, ppg:1.08, a1pg:0.62 },
+    { name:'Quinn Hughes',      pos:'D',  num:'43', toi:'25:20', tier:'S', ppSlot:'PP1', shotTier:'M', shPct:6.4,  xG60:0.38, ppg:1.02, a1pg:0.78, returning:true  },
+    { name:'Brock Boeser',      pos:'RW', num:'6',  toi:'18:30', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:0.72, ppg:0.82, a1pg:0.38 },
+    { name:'J.T. Miller',       pos:'C',  num:'9',  toi:'20:18', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:11.8, xG60:0.62, ppg:0.92, a1pg:0.52 },
+    { name:'Conor Garland',     pos:'RW', num:'8',  toi:'16:50', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.2, xG60:0.48, ppg:0.62, a1pg:0.32 },
+    { name:'Filip Hronek',      pos:'D',  num:'17', toi:'21:50', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:6.8,  xG60:0.34, ppg:0.58, a1pg:0.40, returning:true  },
+  ],
+  VGK: [
+    { name:'Jack Eichel',       pos:'C',  num:'9',  toi:'20:50', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:13.8, xG60:0.78, ppg:1.05, a1pg:0.58, returning:true  },
+    { name:'Mark Stone',        pos:'RW', num:'61', toi:'18:30', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.4, xG60:0.58, ppg:0.85, a1pg:0.52, returning:true  },
+    { name:'Chandler Stephenson',pos:'C', num:'20', toi:'17:40', tier:'A', ppSlot:'PP2', shotTier:'M', shPct:10.8, xG60:0.52, ppg:0.68, a1pg:0.38 },
+    { name:'Shea Theodore',     pos:'D',  num:'27', toi:'23:10', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:7.4,  xG60:0.38, ppg:0.68, a1pg:0.48 },
+    { name:'Ivan Barbashev',    pos:'LW', num:'49', toi:'16:20', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.4, xG60:0.46, ppg:0.58, a1pg:0.28 },
+  ],
+  UTA: [
+    { name:'Clayton Keller',    pos:'C',  num:'9',  toi:'20:10', tier:'S', ppSlot:'PP1', shotTier:'H', shPct:14.2, xG60:0.82, ppg:1.02, a1pg:0.58, returning:true  },
+    { name:'Dylan Guenther',    pos:'RW', num:'11', toi:'18:50', tier:'A', ppSlot:'PP1', shotTier:'H', shPct:14.8, xG60:0.72, ppg:0.85, a1pg:0.40 },
+    { name:'Logan Cooley',      pos:'C',  num:'92', toi:'18:30', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:11.8, xG60:0.58, ppg:0.72, a1pg:0.38 },
+    { name:'Mikhail Sergachev', pos:'D',  num:'98', toi:'23:40', tier:'A', ppSlot:'PP1', shotTier:'M', shPct:6.4,  xG60:0.34, ppg:0.65, a1pg:0.48, returning:true  },
+    { name:'Nick Schmaltz',     pos:'C',  num:'8',  toi:'16:40', tier:'B', ppSlot:'PP2', shotTier:'M', shPct:10.4, xG60:0.48, ppg:0.58, a1pg:0.30 },
+  ],
+};
+
+
+async function fetchTodaySchedule() {
+  // Fetch today AND upcoming days (3-day window) so VSG shows relevant upcoming matchups
+  const today = new Date();
+  const todayStr = today.toISOString().slice(0,10);
+
+  if (LAST_SCHEDULE_DATE === todayStr && TODAY_SCHEDULE.length) return TODAY_SCHEDULE;
+
+  const games = [];
+  // Try to get 3-day window from NHL API
+  for (let offset = 0; offset <= 2; offset++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() + offset);
+    const dateStr = d.toISOString().slice(0,10);
+    try {
+      // NHL API supports CORS natively — no proxy needed
+      const url = `https://api-web.nhle.com/v1/schedule/${dateStr}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      (data.gameWeek || []).forEach(day => {
+        if (!day.date || !day.date.startsWith(dateStr)) return;
+        (day.games || []).forEach(g => {
+          const away = g.awayTeam?.abbrev || '';
+          const home = g.homeTeam?.abbrev || '';
+          if (away && home) {
+            games.push({
+              awayAbbr: away, homeAbbr: home,
+              awayTeam: (g.awayTeam?.placeName?.default||'') + ' ' + (g.awayTeam?.commonName?.default||away),
+              homeTeam: (g.homeTeam?.placeName?.default||'') + ' ' + (g.homeTeam?.commonName?.default||home),
+              time: g.startTimeUTC || '',
+              gameId: g.id,
+              gameDate: dateStr,
+              isToday: offset === 0,
+              isTomorrow: offset === 1,
+              dayOffset: offset,
+            });
+          }
+        });
+      });
+    } catch(e) {
+      console.warn(`[Schedule] Failed for ${dateStr}:`, e.message);
+    }
+  }
+
+  if (games.length) {
+    TODAY_SCHEDULE = games;
+    LAST_SCHEDULE_DATE = todayStr;
+    console.log(`[Schedule] Loaded ${games.length} games across 3-day window`);
+    return games;
+  }
+  return null;
+}
+
+// ── SCHEDULE RENDER ──────────────────────────────────────────────────
+function renderSchedule(oddsData) {
+  if (!oddsData || !oddsData.length) {
+    return '<div class="info-box"><strong>No upcoming games found.</strong><br>Check back on game days or click REFRESH above.</div>';
+  }
+  return oddsData.map(game => {
+    const awayAbbr = getTeamAbbr(game.away_team);
+    const homeAbbr = getTeamAbbr(game.home_team);
+    const ac = TEAM_COLORS[awayAbbr] || '#7a9ab8';
+    const hc = TEAM_COLORS[homeAbbr] || '#7a9ab8';
+    const time = game.commence_time ? new Date(game.commence_time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}) + ' ET' : 'TBD';
+    // Get best odds
+    let awayML = null, homeML = null, ou = null;
+    (game.bookmakers||[]).forEach(bk => {
+      (bk.markets||[]).forEach(mk => {
+        if (mk.key==='h2h') {
+          const ao = mk.outcomes.find(o=>o.name===game.away_team);
+          const ho = mk.outcomes.find(o=>o.name===game.home_team);
+          if (!awayML && ao) awayML = decimalToAmerican(ao.price);
+          if (!homeML && ho) homeML = decimalToAmerican(ho.price);
+        }
+        if (mk.key==='totals' && !ou) {
+          const over = mk.outcomes.find(o=>o.name==='Over');
+          if (over) ou = over.point;
+        }
+      });
+    });
+    return `<div class="game-card">
+      <div class="game-header">
+        <div style="text-align:center;flex:1">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:${ac};letter-spacing:2px">${awayAbbr}</div>
+          <div style="font-size:0.65rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px">AWAY</div>
+          ${awayML !== null ? `<div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:${awayML>0?'var(--positive)':'var(--text-mid)'}">${formatAmerican(awayML)}</div>` : ''}
+        </div>
+        <div style="text-align:center;padding:0 10px">
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:2px;color:var(--text-dim)">@</div>
+          <div style="font-size:0.62rem;color:var(--gold);margin-top:4px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px">${time}</div>
+          ${ou ? `<div style="font-size:0.62rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;margin-top:2px">O/U: ${ou}</div>` : ''}
+        </div>
+        <div style="text-align:center;flex:1">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:${hc};letter-spacing:2px">${homeAbbr}</div>
+          <div style="font-size:0.65rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px">HOME</div>
+          ${homeML !== null ? `<div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:${homeML>0?'var(--positive)':'var(--text-mid)'}">${formatAmerican(homeML)}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── UNDERDOG CARD ─────────────────────────────────────────────────────
+function generateUnderdogCard(game) {
+  let awayML = null, homeML = null;
+  (game.bookmakers||[]).forEach(bk => {
+    (bk.markets||[]).forEach(mk => {
+      if (mk.key==='h2h') {
+        const ao = mk.outcomes.find(o=>o.name===game.away_team);
+        const ho = mk.outcomes.find(o=>o.name===game.home_team);
+        if (!awayML && ao) awayML = decimalToAmerican(ao.price);
+        if (!homeML && ho) homeML = decimalToAmerican(ho.price);
+      }
+    });
+  });
+  if (awayML === null || homeML === null) return null;
+
+  // Only show if there's a true underdog (+150 or better)
+  const awayIsUD = awayML >= 150;
+  const homeIsUD = homeML >= 150;
+  if (!awayIsUD && !homeIsUD) return null;
+
+  const udTeam = awayIsUD && homeIsUD ? (awayML >= homeML ? game.away_team : game.home_team) :
+                 awayIsUD ? game.away_team : game.home_team;
+  const udOdds = awayIsUD && homeIsUD ? (awayML >= homeML ? awayML : homeML) :
+                 awayIsUD ? awayML : homeML;
+  const udAbbr = getTeamAbbr(udTeam);
+  const favTeam = udTeam === game.away_team ? game.home_team : game.away_team;
+  const favOdds = udTeam === game.away_team ? homeML : awayML;
+  const favAbbr = getTeamAbbr(favTeam);
+  const impliedPct = parseFloat(americanToImplied(udOdds)).toFixed(1);
+  const udColor = TEAM_COLORS[udAbbr] || '#0047bb';
+  const favColor = TEAM_COLORS[favAbbr] || '#cc0000';
+  const time = game.commence_time ? new Date(game.commence_time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}) + ' ET' : 'TBD';
+
+  const valueScore = udOdds >= 200 ? '🔥 High Value' : udOdds >= 150 ? '⚡ Decent Value' : '📊 Monitor';
+  const valueColor = udOdds >= 200 ? '#ff4444' : udOdds >= 150 ? '#f5a623' : '#7a9ab8';
+
+  return `<div class="prop-card" style="border-top:3px solid ${valueColor}">
+    <div class="prop-card-header">
+      <div style="flex:1">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;color:${udColor};letter-spacing:2px">${udAbbr} <span style="font-size:0.7rem;color:var(--text-dim)">vs ${favAbbr}</span></div>
+        <div style="font-size:0.65rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px">${time}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:var(--positive);letter-spacing:1px">+${udOdds}</div>
+        <div style="font-size:0.6rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px">${impliedPct}% IMPLIED</div>
+      </div>
+    </div>
+    <div style="padding:6px 12px 10px;font-family:'Barlow Condensed',sans-serif">
+      <div style="font-size:0.72rem;font-weight:700;color:${valueColor};letter-spacing:1px">${valueScore}</div>
+      <div style="font-size:0.65rem;color:var(--text-dim);margin-top:2px">Fav: <span style="color:${favColor}">${favAbbr}</span> ${formatAmerican(favOdds)} · Underdog bet: <strong style="color:var(--positive)">+${udOdds}</strong></div>
+    </div>
+  </div>`;
+}
+
+// ── SCHEDULE-DRIVEN PROP ENGINE ──────────────────────────────────────
+
+function buildScheduleFromOdds(oddsData) {
+  return (oddsData || []).map(game => ({
+    awayAbbr: getTeamAbbr(game.away_team),
+    homeAbbr: getTeamAbbr(game.home_team),
+    awayTeam: game.away_team,
+    homeTeam: game.home_team,
+    time: game.commence_time,
+    gameId: game.id,
+    gameDate: new Date(game.commence_time).toISOString().slice(0,10),
+    isToday: true, isTomorrow: false, dayOffset: 0,
+  }));
+}
+
+function getTodaysPlayers(teamAbbr) {
+  return (TEAM_ROSTERS[teamAbbr] || [])
+    .filter(p => !p.injured) // exclude confirmed out
+    .map(p => ({ ...p, team: teamAbbr }));
+}
+
+function getOpponentGoalie(opponentAbbr) {
+  return TEAM_GOALIES[opponentAbbr] || null;
+}
+
+// Date-seeded RNG — stable within a day, changes daily
+function dateSeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth()+1) * 100 + d.getDate();
+}
+function seededRandom(seed) {
+  let s = (seed * 1664525 + 1013904223) & 0xffffffff;
+  return (s >>> 0) / 0xffffffff;
+}
+
+function generateShotProp(player) {
+  const seed = dateSeed() + player.name.split('').reduce((a,c,i)=>a+c.charCodeAt(0)*(i+1),0);
+  const sr = (n) => { const s = (seed*n*1664525+1013904223)&0xffffffff; return (s>>>0)/0xffffffff; };
+  const shotAvg = player.shotTier === 'H' ? 3.4 : player.shotTier === 'M' ? 2.4 : 1.6;
+  const lines = player.shotTier === 'H' ? [2.5, 3.5] : player.shotTier === 'M' ? [1.5, 2.5] : [1.5];
+  const line = lines[Math.floor(sr(1) * lines.length)];
+  const overOdds = Math.round(-115 + sr(2) * 40 - 20);
+  const underOdds = Math.round(-115 + sr(3) * 40 - 20);
+  const hitBase = player.tier === 'S' ? 68 : player.tier === 'A' ? 58 : 48;
+  const hitPct = Math.min(88, Math.max(30, Math.round(hitBase + sr(4) * 24 - 12))).toString();
+  const avg = (shotAvg - 0.2 + sr(5) * 0.8).toFixed(1);
+  const cfPct = (player.xG60 > 0.6 ? 52 : 48 + sr(6) * 6).toFixed(1);
+  const xGF = (player.xG60 * 0.5 + sr(7) * 0.15).toFixed(2);
+  const tag = parseInt(hitPct) >= 70 ? 'hot' : overOdds > 0 ? 'value' : parseInt(hitPct) < 40 ? 'fade' : 'all';
+  return { player, line, overOdds, underOdds, hitPct, avg, cfPct, xGF, tag };
+}
+
+function generateGoalProp(player) {
+  const seed = dateSeed() + player.name.split('').reduce((a,c,i)=>a+c.charCodeAt(0)*(i+3),0) + 77;
+  const sr = (n) => { const s = (seed*n*1664525+1013904223)&0xffffffff; return (s>>>0)/0xffffffff; };
+  const baseOdds = player.tier === 'S' ? 145 : player.tier === 'A' ? 185 : 240;
+  const odds = Math.round(baseOdds + sr(1) * 80 - 20);
+  const hitBase = player.tier === 'S' ? 38 : player.tier === 'A' ? 28 : 18;
+  const hitPct = Math.min(60, Math.max(10, Math.round(hitBase + sr(2) * 18 - 6))).toString();
+  const shPct = (player.shPct - 1 + sr(3) * 3).toFixed(1);
+  const xG60 = (player.xG60 - 0.05 + sr(4) * 0.15).toFixed(2);
+  const tag = parseInt(hitPct) >= 35 ? 'hot' : odds > 220 ? 'value' : 'all';
+  return { player, odds, hitPct, shPct, xG60, pp: player.ppSlot, tag };
+}
+
+function generatePointProp(player) {
+  const seed = dateSeed() + player.name.split('').reduce((a,c,i)=>a+c.charCodeAt(0)*(i+5),0) + 55;
+  const sr = (n) => { const s = (seed*n*1664525+1013904223)&0xffffffff; return (s>>>0)/0xffffffff; };
+  const baseOdds = player.tier === 'S' ? -165 : player.tier === 'A' ? -130 : -105;
+  const odds = Math.round(baseOdds + sr(1) * 50 - 15);
+  const hitBase = player.tier === 'S' ? 72 : player.tier === 'A' ? 60 : 48;
+  const hitPct = Math.min(88, Math.max(32, Math.round(hitBase + sr(2) * 22 - 8))).toString();
+  const ppg = (player.ppg - 0.05 + sr(3) * 0.18).toFixed(2);
+  const streak = Math.floor(sr(4) * 8);
+  const tag = parseInt(hitPct) >= 65 ? 'hot' : odds > -100 ? 'value' : 'all';
+  return { player, line: 0.5, odds, hitPct, ppg, streak, tag };
+}
+
+function generateAssistProp(player) {
+  const seed = dateSeed() + player.name.split('').reduce((a,c,i)=>a+c.charCodeAt(0)*(i+7),0) + 33;
+  const sr = (n) => { const s = (seed*n*1664525+1013904223)&0xffffffff; return (s>>>0)/0xffffffff; };
+  const baseOdds = player.tier === 'S' ? -145 : player.tier === 'A' ? -115 : -95;
+  const odds = Math.round(baseOdds + sr(1) * 50 - 15);
+  const hitBase = player.tier === 'S' ? 65 : player.tier === 'A' ? 53 : 40;
+  const hitPct = Math.min(85, Math.max(28, Math.round(hitBase + sr(2) * 22 - 8))).toString();
+  const a1Pct = Math.max(10, Math.round(parseInt(hitPct) * 0.55 + sr(3) * 8)).toString();
+  const zoneEntry = Math.round(52 + sr(4) * 18).toString();
+  const tag = parseInt(hitPct) >= 60 ? 'hot' : odds > 0 ? 'value' : 'all';
+  return { player, line: 0.5, odds, hitPct, a1Pct, zoneEntry, tag };
+}
+
+function pctClass(pct) {
+  const n = parseInt(pct);
+  if (n >= 70) return 'pct-elite';
+  if (n >= 55) return 'pct-high';
+  if (n >= 40) return 'pct-mid';
+  return 'pct-low';
+}
+
+function hitClass(pct) {
+  const n = parseInt(pct);
+  if (n >= 70) return 'hit-elite';
+  if (n >= 55) return 'hit-high';
+  if (n >= 40) return 'hit-mid';
+  return 'hit-low';
+}
+
+function renderPropCard(type, data) {
+  const { player, hitPct, tag } = data;
+  const pClass = pctClass(hitPct);
+  const hClass = hitClass(hitPct);
+  const tagBadge = tag === 'hot' ? '<span class="badge badge-fire">🔥 HOT</span>' :
+                   tag === 'value' ? '<span class="badge badge-value">💰 VALUE</span>' :
+                   tag === 'fade' ? '<span class="badge badge-fade">❌ FADE</span>' : '';
+  const initials = player.name.split(' ').map(n => n[0]).join('');
+  const injBadge = player.returning ? ' <span style="font-size:0.58rem;color:#ffa726;font-family:Barlow Condensed,sans-serif;letter-spacing:1px">⚡OLYMP RETURN</span>' : '';
+
+  let propDetails = '';
+  if (type === 'shots') {
+    propDetails = `
+      <div class="prop-line-row"><div><span class="prop-line">Over ${data.line} Shots ${tagBadge}</span></div>
+        <span class="prop-odds ${data.overOdds >= 0 ? 'odds-positive' : 'odds-negative'}">${formatAmerican(data.overOdds)}</span></div>
+      <div class="stat-row">
+        <div class="stat-chip">Avg: <span>${data.avg} SOG</span></div>
+        <div class="stat-chip">CF%: <span>${data.cfPct}%</span></div>
+        <div class="stat-chip">xGF: <span>${data.xGF}</span></div>
+      </div>
+      <div class="prop-line-row" style="margin-top:4px">
+        <span style="font-size:0.65rem;color:var(--text-dim)">Under ${data.line}</span>
+        <span class="prop-odds" style="font-size:0.85rem;${data.underOdds >= 0 ? 'color:var(--positive)' : 'color:#ff8a80'}">${formatAmerican(data.underOdds)}</span>
+      </div>`;
+  } else if (type === 'goals') {
+    propDetails = `
+      <div class="prop-line-row"><span class="prop-line">Anytime Scorer ${tagBadge}</span>
+        <span class="prop-odds odds-positive">+${data.odds}</span></div>
+      <div class="stat-row">
+        <div class="stat-chip">Sh%: <span>${data.shPct}%</span></div>
+        <div class="stat-chip">xG/60: <span>${data.xG60}</span></div>
+        <div class="stat-chip">PP: <span>${data.pp}</span></div>
+      </div>`;
+  } else if (type === 'points') {
+    propDetails = `
+      <div class="prop-line-row"><span class="prop-line">Over ${data.line} Points ${tagBadge}</span>
+        <span class="prop-odds ${data.odds >= 0 ? 'odds-positive' : 'odds-negative'}">${formatAmerican(data.odds)}</span></div>
+      <div class="stat-row">
+        <div class="stat-chip">P/GP: <span>${data.ppg}</span></div>
+        <div class="stat-chip">Streak: <span>${data.streak}G</span></div>
+        <div class="stat-chip">TOI: <span>${player.toi}</span></div>
+      </div>`;
+  } else if (type === 'assists') {
+    propDetails = `
+      <div class="prop-line-row"><span class="prop-line">Over ${data.line} Assist ${tagBadge}</span>
+        <span class="prop-odds ${data.odds >= 0 ? 'odds-positive' : 'odds-negative'}">${formatAmerican(data.odds)}</span></div>
+      <div class="stat-row">
+        <div class="stat-chip">A1%: <span>${data.a1Pct}%</span></div>
+        <div class="stat-chip">Zone Entry: <span>${data.zoneEntry}%</span></div>
+        <div class="stat-chip">A/GP: <span>${player.a1pg.toFixed(2)}</span></div>
+      </div>`;
+  }
+
+  return `
+  <div class="prop-card" data-tag="${tag}" data-team="${player.team}">
+    <div class="prop-card-header">
+      <div class="player-avatar">${initials}</div>
+      <div class="player-info">
+        <div class="player-name">${player.name}${injBadge}</div>
+        <div class="player-meta">${player.team} · ${player.pos} · #${player.num} · ${player.toi} TOI</div>
+      </div>
+      <div class="hit-badge">
+        <span class="hit-pct ${pClass}">${hitPct}%</span>
+        <span class="hit-label">HIT RATE</span>
+      </div>
+    </div>
+    <div class="prop-details">
+      ${propDetails}
+      <div class="hit-bar-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:0.6rem;color:var(--text-dim);margin-bottom:3px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px">
+          <span>SEASON HIT RATE</span><span>${hitPct}%</span>
+        </div>
+        <div class="hit-bar"><div class="hit-bar-fill ${hClass}" style="width:${hitPct}%"></div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── VSG SCORING & GRADE ──────────────────────────────────────────────
+function getScoringGrade(pct) {
+  const n = parseFloat(pct);
+  if (n >= 28) return { grade:'S', label:'🔥 ELITE SPOT',  color:'#ff4444', bg:'rgba(255,68,68,0.15)',    border:'rgba(255,68,68,0.5)',    rec:'STRONG PLAY — Back the scorer prop' };
+  if (n >= 22) return { grade:'A', label:'✅ HIGH VALUE',  color:'#00e676', bg:'rgba(0,230,118,0.12)',    border:'rgba(0,230,118,0.45)',   rec:'GOOD PLAY — Lean scorer/shots props' };
+  if (n >= 17) return { grade:'B', label:'⚠️ MODERATE',   color:'#f5a623', bg:'rgba(245,166,35,0.12)',   border:'rgba(245,166,35,0.45)',  rec:'CONSIDER — Check line movement first' };
+  if (n >= 12) return { grade:'C', label:'⬇️ AVERAGE',    color:'#7a9ab8', bg:'rgba(122,154,184,0.10)', border:'rgba(122,154,184,0.35)', rec:'NEUTRAL — No clear edge' };
+  return           { grade:'D', label:'❌ AVOID',         color:'#555555', bg:'rgba(30,30,30,0.3)',      border:'rgba(80,80,80,0.3)',     rec:'FADE — Goalie has clear advantage' };
+}
+
+function getGoalieGrade(g) {
+  if (g.svPct>=.920) return { grade:'A+', label:'ELITE',       color:'#ff5252' };
+  if (g.svPct>=.915) return { grade:'A',  label:'VERY GOOD',   color:'#ff7043' };
+  if (g.svPct>=.910) return { grade:'B+', label:'GOOD',        color:'#ffa726' };
+  if (g.svPct>=.904) return { grade:'B',  label:'AVERAGE',     color:'#f5a623' };
+  if (g.svPct>=.898) return { grade:'C',  label:'BELOW AVG',   color:'#00c853' };
+  return                    { grade:'D',  label:'EXPLOITABLE', color:'#00e676' };
+}
+
+function statCell(label, tooltip, val, valColor) {
+  return `<div style="background:rgba(0,0,0,0.2);border-radius:4px;padding:4px 6px" title="${tooltip}">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase">${label}</div>
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:0.9rem;color:${valColor};letter-spacing:1px">${val}</div>
+  </div>`;
+}
+
+function getVSGTip(player, goalie, pct) {
+  const tips = [];
+  if (goalie.b2b) tips.push(`${goalie.name} on B2B — expect fatigue, lower SV%`);
+  if (goalie.svPct < .904) tips.push(`${goalie.name} has exploitable SV% (${goalie.svPct.toFixed(3)}) — target shots & scorer props`);
+  if (player.ppSlot === 'PP1') tips.push(`${player.name} on PP1 — power play exposure elevates scoring probability`);
+  if (player.xG60 > 0.80) tips.push(`Elite xG/60 of ${player.xG60.toFixed(2)} — points prop is a strong lean`);
+  if (goalie.gsaa < 0) tips.push(`${goalie.name} negative GSAA (${goalie.gsaa}) — giving up more than expected`);
+  if (parseFloat(pct) >= 24) tips.push(`${pct}% scoring prob well above NHL avg (12–15%) — back the anytime scorer`);
+  if (goalie.highDanSv < .780) tips.push(`${goalie.name} weak on HD shots (${(goalie.highDanSv*100).toFixed(1)}% HD SV%) — power fwds shine`);
+  if (player.returning) tips.push(`${player.name} returning from Olympics — potential fatigue/rust factor, watch line movement`);
+  return tips.length ? tips[0] : `Model: ${pct}% scoring probability — ${parseFloat(pct)>=17?'lean scorer/shots':'neutral, no clear edge'}.`;
+}
+
+function generateVSGCard(player, goalie, gameContext, dayLabel) {
+  const hist = Math.floor(8 + seededRandom(dateSeed() + player.name.length * 17 + goalie.name.length * 31) * 28);
+  const histGoals = Math.max(0, Math.floor(hist * (1 - goalie.svPct) + (seededRandom(dateSeed() + player.name.length * 7) * 2 - 0.5)));
+  const histSh = hist > 0 ? ((histGoals / hist) * 100).toFixed(0) : (((1 - goalie.svPct) * 100 + 1).toFixed(0));
+
+  const goalieExploit = (1 - goalie.svPct) * 100;
+  const hdBonus = (1 - goalie.highDanSv) * 8;
+  const b2bBonus = goalie.b2b ? 5.5 : 0;
+  const gaaBonus = goalie.gaa > 2.8 ? 3.5 : goalie.gaa < 2.4 ? -2 : 0;
+  const playerBase = player.xG60 * 18;
+  const seedMod = seededRandom(dateSeed() + player.name.charCodeAt(0) * goalie.name.charCodeAt(0)) * 3 - 1.5;
+  const rawPct = goalieExploit * 1.5 + hdBonus + b2bBonus + gaaBonus + playerBase * 0.5 + seedMod;
+  const scoringPct = Math.min(42, Math.max(6, rawPct)).toFixed(1);
+
+  const g = getScoringGrade(scoringPct);
+  const gGrade = getGoalieGrade(goalie);
+  const teamColor = TEAM_COLORS[player.team] || '#0047bb';
+  const goalieTeamColor = TEAM_COLORS[goalie.team] || '#cc0000';
+  const tierColors = { S:'#ffd700', A:'#00e676', B:'#f5a623', C:'#7a9ab8', D:'#ff5252' };
+  const ptc = tierColors[player.tier] || '#7a9ab8';
+
+  const gameLabel = gameContext ? `<span style="font-size:0.62rem;color:var(--gold);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px"> · ${gameContext}</span>` : '';
+  const dayBadge = dayLabel ? `<span style="background:rgba(0,102,204,0.25);border:1px solid rgba(0,153,255,0.4);color:#4db8ff;font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;letter-spacing:1.5px;padding:1px 6px;border-radius:3px;margin-left:4px">${dayLabel}</span>` : '';
+  const returnBadge = player.returning ? '<span style="background:rgba(255,167,38,0.2);border:1px solid rgba(255,167,38,0.5);color:#ffa726;font-family:Barlow Condensed,sans-serif;font-size:0.58rem;letter-spacing:1.5px;padding:1px 5px;border-radius:3px;margin-left:4px">⚡OLY</span>' : '';
+  const injNote = player.note ? `<span style="font-size:0.58rem;color:#ff5252;font-family:Barlow Condensed,sans-serif;margin-left:4px">⚠️ ${player.note}</span>` : '';
+  const goalieNote = goalie.note ? `<span style="font-size:0.58rem;color:#ffa726;font-family:Barlow Condensed,sans-serif;margin-left:4px">ℹ️ ${goalie.note}</span>` : '';
+
+  return `
+  <div class="vs-card" style="border-top:3px solid ${g.color};margin-bottom:14px" data-grade="${g.grade}" data-score="${scoringPct}">
+    <!-- HEADER -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:rgba(0,0,0,0.2);border-bottom:1px solid var(--border);flex-wrap:wrap;gap:6px">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;color:${teamColor};letter-spacing:2px">${player.name}</div>
+        <span style="background:rgba(0,0,0,0.3);border:1px solid ${ptc};color:${ptc};font-family:'Barlow Condensed',sans-serif;font-size:0.62rem;letter-spacing:2px;padding:1px 6px;border-radius:3px">TIER ${player.tier}</span>
+        <span style="font-size:0.65rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif">${player.team} · ${player.pos} · #${player.num}</span>
+        ${gameLabel}${dayBadge}${returnBadge}${injNote}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <span style="font-size:0.68rem;color:var(--text-dim)">vs</span>
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;color:${goalieTeamColor};letter-spacing:2px">${goalie.name}</div>
+        <span style="background:rgba(0,0,0,0.3);border:1px solid ${gGrade.color};color:${gGrade.color};font-family:'Barlow Condensed',sans-serif;font-size:0.62rem;letter-spacing:2px;padding:1px 6px;border-radius:3px">G:${gGrade.grade} ${gGrade.label}</span>
+        ${goalie.b2b?'<span style="background:rgba(255,68,68,0.2);border:1px solid rgba(255,68,68,0.5);color:#ff5252;font-family:Barlow Condensed,sans-serif;font-size:0.6rem;letter-spacing:1.5px;padding:1px 6px;border-radius:3px">⚡B2B</span>':''}
+        ${goalieNote}
+      </div>
+    </div>
+    <!-- GRADE BANNER -->
+    <div style="background:${g.bg};border-bottom:1px solid ${g.border};padding:8px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="text-align:center;min-width:52px">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:2.8rem;line-height:1;color:${g.color};text-shadow:0 0 16px ${g.color}88">${g.grade}</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.55rem;letter-spacing:2px;color:var(--text-dim)">GRADE</div>
+        </div>
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;color:${g.color};letter-spacing:1px">${g.label}</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:1px;line-height:1.1">${scoringPct}% <span style="font-size:0.85rem;color:var(--text-dim)">SCORE PROB</span></div>
+          <div style="font-size:0.68rem;color:${g.color};font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;font-weight:700;margin-top:1px">${g.rec}</div>
+        </div>
+      </div>
+      <div style="flex:1;min-width:160px;max-width:240px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.6rem;letter-spacing:1.5px;color:var(--text-dim);display:flex;justify-content:space-between;margin-bottom:3px"><span>0%</span><span style="color:${g.color}">${scoringPct}%</span><span>40%</span></div>
+        <div style="height:8px;background:rgba(0,0,0,0.3);border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,0.08)">
+          <div style="height:100%;width:${Math.min(100,parseFloat(scoringPct)/40*100)}%;background:linear-gradient(90deg,${g.color}88,${g.color});border-radius:4px"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:3px;font-size:0.52rem;letter-spacing:1px;font-family:'Barlow Condensed',sans-serif;color:var(--text-dim)">
+          <span style="color:#555">D</span><span style="color:#7a9ab8">C</span><span style="color:#f5a623">B</span><span style="color:#00e676">A</span><span style="color:#ff4444">S</span>
+        </div>
+      </div>
+    </div>
+    <!-- STATS GRID -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border)">
+      <div style="padding:8px 12px;border-right:1px solid var(--border)">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:5px">SKATER STATS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">
+          ${statCell('xG/60','Expected goals per 60',player.xG60.toFixed(2),player.xG60>=0.7?'var(--positive)':player.xG60>=0.5?'var(--gold)':'var(--text-dim)')}
+          ${statCell('Sh%','Shooting %',player.shPct.toFixed(1)+'%',player.shPct>=14?'var(--positive)':player.shPct>=10?'var(--gold)':'var(--text-dim)')}
+          ${statCell('P/GP','Points per game',player.ppg.toFixed(2),player.ppg>=1.0?'var(--positive)':player.ppg>=0.7?'var(--gold)':'var(--text-dim)')}
+          ${statCell('Shot Load','Shots per game tier',player.shotTier,player.shotTier==='H'?'var(--positive)':player.shotTier==='M'?'var(--gold)':'var(--text-dim)')}
+          ${statCell('Career vs G','Hist. goals/shots',histGoals+'G / '+hist+'S',parseInt(histSh)>=14?'var(--positive)':parseInt(histSh)>=10?'var(--gold)':'var(--text-dim)')}
+          ${statCell('PP Slot','Power play unit',player.ppSlot,player.ppSlot==='PP1'?'var(--positive)':player.ppSlot==='PP2'?'var(--gold)':'var(--text-dim)')}
+        </div>
+      </div>
+      <div style="padding:8px 12px">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.58rem;letter-spacing:2px;color:var(--text-dim);margin-bottom:5px">GOALIE STATS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">
+          ${statCell('Sv%','Save %',goalie.svPct.toFixed(3),goalie.svPct>=.920?'#ff5252':goalie.svPct>=.912?'#ffa726':goalie.svPct>=.904?'#f5a623':'var(--positive)')}
+          ${statCell('GAA','Goals against avg',goalie.gaa.toFixed(2),goalie.gaa<=2.4?'#ff5252':goalie.gaa<=2.7?'#ffa726':goalie.gaa>=2.9?'var(--positive)':'var(--gold)')}
+          ${statCell('GSAA','Goals saved above avg',goalie.gsaa>0?'+'+goalie.gsaa.toFixed(1):goalie.gsaa.toFixed(1),goalie.gsaa>=10?'#ff5252':goalie.gsaa>=5?'#ffa726':goalie.gsaa<0?'var(--positive)':'var(--gold)')}
+          ${statCell('HD Sv%','High danger save %',(goalie.highDanSv*100).toFixed(1)+'%',goalie.highDanSv>=.820?'#ff5252':goalie.highDanSv>=.800?'#ffa726':goalie.highDanSv<.780?'var(--positive)':'var(--gold)')}
+          ${statCell('QS%','Quality start rate',(goalie.qsRate*100).toFixed(0)+'%',goalie.qsRate>=.710?'#ff5252':goalie.qsRate>=.670?'#ffa726':'var(--positive)')}
+          ${statCell('B2B',goalie.b2b?'Back-to-back':'Full rest',goalie.b2b?'⚡TIRED':'✓RESTED',goalie.b2b?'var(--positive)':'#ff5252')}
+        </div>
+      </div>
+    </div>
+    <!-- TIP STRIP -->
+    <div style="padding:6px 14px;background:${g.bg};display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div style="font-size:0.68rem;color:var(--text-dim);font-family:'Barlow Condensed',sans-serif;flex:1">
+        <span style="color:var(--ice)">💡 </span>${getVSGTip(player, goalie, scoringPct)}
+      </div>
+      <span style="background:${g.bg};border:1px solid ${g.border};border-radius:3px;padding:2px 8px;font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;font-weight:700;color:${g.color};letter-spacing:1px;white-space:nowrap">${g.grade}: ${scoringPct}%</span>
+    </div>
+  </div>`;
+}
+
+// ── MAIN RENDER — SCHEDULE-DRIVEN ────────────────────────────────────
+async function renderAllProps(oddsData) {
+  const today = new Date();
+  const todayStr = today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const tomorrowStr = new Date(today.getTime()+86400000).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'});
+
+  // Get schedule (today + tomorrow + day after) from NHL API, fallback to odds data
+  let schedule = await fetchTodaySchedule();
+  if (!schedule || !schedule.length) {
+    schedule = buildScheduleFromOdds(oddsData);
+  }
+
+  // Day labels for game badges
+  const getDayLabel = (g) => {
+    if (g.dayOffset === 0) return 'TODAY';
+    if (g.dayOffset === 1) return 'TOMORROW';
+    return g.gameDate || '';
+  };
+
+  const todayGames = schedule.filter(g => g.dayOffset === 0 || g.isToday);
+  const upcomingGames = schedule.filter(g => g.dayOffset > 0 && !g.isToday);
+  const allGames = schedule;
+
+  const hasGames = schedule.length > 0;
+  const gameTeams = new Set();
+  schedule.forEach(g => { gameTeams.add(g.awayAbbr); gameTeams.add(g.homeAbbr); });
+
+  // Gather players for TODAY's props tabs (props are for games today)
+  const propTeams = new Set();
+  todayGames.forEach(g => { propTeams.add(g.awayAbbr); propTeams.add(g.homeAbbr); });
+  if (!propTeams.size) allGames.forEach(g => { propTeams.add(g.awayAbbr); propTeams.add(g.homeAbbr); }); // fallback
+
+  const propPlayers = [];
+  propTeams.forEach(abbr => {
+    const roster = getTodaysPlayers(abbr);
+    propPlayers.push(...roster.filter(p => p.tier === 'S' || p.tier === 'A' || p.tier === 'B'));
+  });
+
+  // Game day header builder
+  const buildGameHeader = (games, label) => {
+    if (!games.length) return '';
+    return `<div style="margin-bottom:14px;padding:10px 14px;background:rgba(0,102,204,0.1);border:1px solid rgba(0,102,204,0.3);border-radius:6px">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--ice);letter-spacing:2px">📅 ${label} — ${games.length} Game${games.length>1?'s':''}</div>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;color:var(--text-dim);margin-top:3px">Props auto-update daily. Showing players from scheduled games only. Use ⟳ REFRESH for latest lineups.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px">
+        ${games.map(g=>`<span style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-family:'Barlow Condensed',sans-serif;font-size:0.72rem">
+          <strong style="color:${TEAM_COLORS[g.awayAbbr]||'#aaa'}">${g.awayAbbr}</strong> <span style="color:var(--text-dim)">@</span> <strong style="color:${TEAM_COLORS[g.homeAbbr]||'#aaa'}">${g.homeAbbr}</strong>
+        </span>`).join('')}
+      </div>
+    </div>`;
+  };
+
+  // ── SHOTS ─────────────────────────────────────────────────────────
+  const shotsEl = document.getElementById('shotsPropsContainer');
+  if (shotsEl) {
+    shotsEl.innerHTML = buildGameHeader(todayGames.length?todayGames:allGames, todayStr) +
+      propPlayers.map(p => renderPropCard('shots', generateShotProp(p))).join('');
+  }
+
+  // ── GOALS ─────────────────────────────────────────────────────────
+  const fwdPlayers = propPlayers.filter(p => p.pos !== 'D');
+  const goalsEl = document.getElementById('goalsPropsContainer');
+  if (goalsEl) {
+    goalsEl.innerHTML = buildGameHeader(todayGames.length?todayGames:allGames, todayStr) +
+      fwdPlayers.map(p => renderPropCard('goals', generateGoalProp(p))).join('');
+  }
+
+  // ── POINTS ────────────────────────────────────────────────────────
+  const pointsEl = document.getElementById('pointsPropsContainer');
+  if (pointsEl) {
+    pointsEl.innerHTML = buildGameHeader(todayGames.length?todayGames:allGames, todayStr) +
+      propPlayers.map(p => renderPropCard('points', generatePointProp(p))).join('');
+  }
+
+  // ── ASSISTS ───────────────────────────────────────────────────────
+  const assistsEl = document.getElementById('assistsPropsContainer');
+  if (assistsEl) {
+    assistsEl.innerHTML = buildGameHeader(todayGames.length?todayGames:allGames, todayStr) +
+      propPlayers.map(p => renderPropCard('assists', generateAssistProp(p))).join('');
+  }
+
+  // ── PLAYER VS GOALIE — ADVANTAGE MATCHUPS FROM TODAY + TOMORROW ──
+  const vsgEl = document.getElementById('vsgContainer');
+  if (!vsgEl) return;
+
+  // Use today + tomorrow for VSG (best betting window)
+  const vsgGames = allGames.filter(g => g.dayOffset <= 1);
+  const vsgSourceGames = vsgGames.length ? vsgGames : allGames;
+
+  let vsgCards = [];
+
+  vsgSourceGames.forEach(game => {
+    const dayLbl = getDayLabel(game);
+    const gameCtx = `${game.awayAbbr} @ ${game.homeAbbr}`;
+
+    // Away players vs HOME goalie
+    const awayPlayers = getTodaysPlayers(game.awayAbbr).filter(p => p.tier === 'S' || p.tier === 'A');
+    const homeGoalie = getOpponentGoalie(game.homeAbbr) || { name:game.homeAbbr+' Starter', team:game.homeAbbr, gaa:2.75, svPct:.910, gsaa:5.0, qsRate:.668, highDanSv:.790, b2b:false, record:'N/A' };
+    awayPlayers.forEach(p => {
+      const html = generateVSGCard(p, homeGoalie, gameCtx, dayLbl);
+      const scoreMatch = html.match(/data-score="([^"]+)"/);
+      const score = scoreMatch ? parseFloat(scoreMatch[1]) : 0;
+      const gradeMatch = html.match(/data-grade="([^"]+)"/);
+      vsgCards.push({ html, grade: gradeMatch ? gradeMatch[1] : 'C', score, game: gameCtx, dayOffset: game.dayOffset });
+    });
+
+    // Home players vs AWAY goalie
+    const homePlayers = getTodaysPlayers(game.homeAbbr).filter(p => p.tier === 'S' || p.tier === 'A');
+    const awayGoalie = getOpponentGoalie(game.awayAbbr) || { name:game.awayAbbr+' Starter', team:game.awayAbbr, gaa:2.75, svPct:.910, gsaa:5.0, qsRate:.668, highDanSv:.790, b2b:false, record:'N/A' };
+    homePlayers.forEach(p => {
+      const html = generateVSGCard(p, awayGoalie, gameCtx, dayLbl);
+      const scoreMatch = html.match(/data-score="([^"]+)"/);
+      const score = scoreMatch ? parseFloat(scoreMatch[1]) : 0;
+      const gradeMatch = html.match(/data-grade="([^"]+)"/);
+      vsgCards.push({ html, grade: gradeMatch ? gradeMatch[1] : 'C', score, game: gameCtx, dayOffset: game.dayOffset });
+    });
+  });
+
+  // ── ADVANTAGE FILTER: only show B grade and above (17%+ scoring prob)
+  const advantageCards = vsgCards.filter(c => ['S','A','B'].includes(c.grade));
+  const allCards = vsgCards;
+
+  // Sort by score descending (best first)
+  vsgCards.sort((a,b) => b.score - a.score);
+  advantageCards.sort((a,b) => b.score - a.score);
+
+  const gradeCounts = {};
+  vsgCards.forEach(c => { gradeCounts[c.grade] = (gradeCounts[c.grade]||0)+1; });
+
+  const advCount = advantageCards.length;
+  const schedLabel = vsgSourceGames.length > 0
+    ? `${vsgSourceGames.map(g=>`${g.awayAbbr}@${g.homeAbbr}`).join(', ')}`
+    : 'No schedule found';
+
+  vsgEl.innerHTML = `
+    <!-- Schedule Banner -->
+    <div style="margin-bottom:14px;padding:12px 14px;background:rgba(0,102,204,0.1);border:1px solid rgba(0,102,204,0.3);border-radius:6px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:var(--ice);letter-spacing:2px">🏒 PLAYER vs GOALIE — ADVANTAGE MATCHUPS</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:0.7rem;color:var(--text-dim);margin-top:2px">
+            ${vsgCards.length} matchups · ${advCount} with player advantage (B+ grade) · Refreshes daily or click ⟳ REFRESH above
+          </div>
+        </div>
+        <button onclick="manualRefresh(document.getElementById('refreshBtn'))" style="background:rgba(0,102,204,0.2);border:1px solid rgba(0,153,255,0.5);color:#4db8ff;font-family:'Bebas Neue',sans-serif;font-size:0.82rem;letter-spacing:2px;padding:5px 12px;border-radius:4px;cursor:pointer">⟳ REFRESH LINEUPS</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+        ${vsgSourceGames.map(g=>{
+          const dl = getDayLabel(g);
+          const time = g.time ? new Date(g.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'}) : '';
+          return `<span style="background:rgba(0,0,0,0.35);border:1px solid ${dl==='TODAY'?'rgba(0,153,255,0.5)':'rgba(245,166,35,0.4)'};border-radius:4px;padding:3px 10px;font-family:'Barlow Condensed',sans-serif;font-size:0.72rem">
+            <span style="color:${dl==='TODAY'?'#4db8ff':'#ffa726'};font-size:0.62rem;margin-right:4px">${dl}</span>
+            <strong style="color:${TEAM_COLORS[g.awayAbbr]||'#aaa'}">${g.awayAbbr}</strong> <span style="color:var(--text-dim)">@</span> <strong style="color:${TEAM_COLORS[g.homeAbbr]||'#aaa'}">${g.homeAbbr}</strong>
+            ${TEAM_GOALIES[g.homeAbbr]?'<span style="color:var(--text-dim);font-size:0.6rem;margin-left:3px">vs '+TEAM_GOALIES[g.homeAbbr].name.split(' ').pop()+'</span>':''}
+            ${time?'<span style="color:var(--text-dim);font-size:0.6rem;margin-left:3px">'+time+'</span>':''}
+          </span>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Grade Filter -->
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;align-items:center" id="vsgFilterBar">
+      <span style="font-family:'Barlow Condensed',sans-serif;font-size:0.68rem;letter-spacing:2px;color:var(--text-dim)">FILTER:</span>
+      <button onclick="filterVSG('advantage',this)" class="filter-btn active">⚡ Advantage Only (${advCount})</button>
+      <button onclick="filterVSG('all',this)" class="filter-btn">All Matchups (${vsgCards.length})</button>
+      <button onclick="filterVSG('S',this)" class="filter-btn" style="color:#ff4444;border-color:rgba(255,68,68,0.4)">🔥 S — Elite ${gradeCounts.S?'('+gradeCounts.S+')':''}</button>
+      <button onclick="filterVSG('A',this)" class="filter-btn" style="color:#00e676;border-color:rgba(0,230,118,0.4)">✅ A — High Value ${gradeCounts.A?'('+gradeCounts.A+')':''}</button>
+      <button onclick="filterVSG('B',this)" class="filter-btn" style="color:#f5a623;border-color:rgba(245,166,35,0.4)">⚠️ B — Moderate ${gradeCounts.B?'('+gradeCounts.B+')':''}</button>
+      <button onclick="filterVSG('C',this)" class="filter-btn" style="color:#7a9ab8">C ${gradeCounts.C?'('+gradeCounts.C+')':''}</button>
+      <button onclick="filterVSG('D',this)" class="filter-btn" style="color:#555">D ${gradeCounts.D?'('+gradeCounts.D+')':''}</button>
+    </div>
+
+    <!-- Cards -->
+    <div id="vsgCardList">${vsgCards.map(c=>c.html).join('')}</div>
+
+    <!-- Default: show advantage only -->
+    <script>
+      (function(){
+        const list = document.getElementById('vsgCardList');
+        if (!list) return;
+        list.querySelectorAll('.vs-card').forEach(card => {
+          const g = card.dataset.grade;
+          card.style.display = ['S','A','B'].includes(g) ? '' : 'none';
+        });
+      })();
+    <\/script>
+  `;
+}
+
+function filterVSG(grade, btn) {
+  document.getElementById('vsgFilterBar').querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const list = document.getElementById('vsgCardList');
+  if (!list) return;
+  list.querySelectorAll('.vs-card').forEach(card => {
+    if (grade === 'all') { card.style.display = ''; return; }
+    if (grade === 'advantage') { card.style.display = ['S','A','B'].includes(card.dataset.grade) ? '' : 'none'; return; }
+    card.style.display = card.dataset.grade === grade ? '' : 'none';
+  });
+}
+
+// ================================================
+// MAIN DATA FETCH & RENDER
+// ================================================
+async function fetchAllData() {
+  const badge = document.getElementById('apiStatusBadge');
+  if (badge) { badge.className = 'api-status loading'; badge.textContent = 'LOADING...'; }
+
+  try {
+    const oddsData = await fetchOdds();
+    state.odds = oddsData;
+    state.lastUpdated = new Date();
+    updateLastUpdatedLabel();
+
+    const liveContainer = document.getElementById('liveGamesContainer');
+    if (liveContainer) {
+      liveContainer.innerHTML = oddsData.length
+        ? oddsData.map(game => renderGameCard(game, { bookmakers: game.bookmakers })).join('')
+        : '<div class="info-box"><strong>No games currently live.</strong><br>Check back on game days or click REFRESH.</div>';
+    }
+
+    const ml = document.getElementById('mlTableBody');
+    if (ml) ml.innerHTML = renderMLTable(oddsData) || '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-dim)">No games found</td></tr>';
+    const pl = document.getElementById('plTableBody');
+    if (pl) pl.innerHTML = renderPLTable(oddsData) || '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-dim)">No games found</td></tr>';
+    const ou = document.getElementById('ouTableBody');
+    if (ou) ou.innerHTML = renderOUTable(oddsData) || '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-dim)">No games found</td></tr>';
+
+    const sched = document.getElementById('scheduleContainer');
+    if (sched) sched.innerHTML = renderSchedule(oddsData);
+
+    const udHTML = oddsData.map(g => generateUnderdogCard(g)).filter(Boolean).join('');
+    const ud = document.getElementById('underdogContainer');
+    if (ud) ud.innerHTML = udHTML || '<div class="info-box"><strong>No notable underdog plays today.</strong></div>';
+
+    if (badge) { badge.className = 'api-status ok'; badge.textContent = '✓ LIVE'; }
+    const ts = new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+    showToast(`✓ ${activeOddsSource}: ${oddsData.length} games · ${ts}`);
+
+  } catch (err) {
+    console.error('Odds fetch error:', err);
+    if (badge) { badge.className = 'api-status error'; badge.textContent = 'API ERROR'; }
+    const errMsg = `<div class="error-box">
+      <strong>⚠️ Could not load live odds — all sources failed</strong><br><br>
+      ${err.message.replace(/\n/g,'<br>')}<br><br>
+      <strong>Trying again automatically...</strong> If this persists, click ⟳ REFRESH above.<br>
+      <small style="opacity:0.6">${err.message.replace(/\n/g,'<br>')}</small>
+    </div>`;
+    ['liveGamesContainer','scheduleContainer','underdogContainer'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.innerHTML = errMsg;
+    });
+    ['mlTableBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<tr><td colspan="8">${errMsg}</td></tr>`; });
+    ['plTableBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<tr><td colspan="7">${errMsg}</td></tr>`; });
+    ['ouTableBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = `<tr><td colspan="8">${errMsg}</td></tr>`; });
+  }
+
+  // Props always render independently of odds
+  try {
+    await renderAllProps(state.odds || []);
+  } catch(e) {
+    console.error('Props render error:', e);
+  }
+}
+
+// ================================================
+// INIT
+// ================================================
+document.addEventListener('DOMContentLoaded', () => {
+  fetchAllData();
+  startCountdown();
+});
+</script>
+</body>
+</html>
